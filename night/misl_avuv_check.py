@@ -69,7 +69,7 @@ def main():
     U.add_extra('MISL', AB.MISL_JA, 'ITA', AB.MISL_LAST)
     res = U.build()
     rows, chains, rows0 = res['rows'], res['chains'], res['rows0']
-    r25 = [c for c in rows0 if not rows0[c].get('r7_new') and c in oc]
+    r25 = [c for c in rows0 if not rows0[c].get('r7_new') and c in R.C]
     oc, od = R.C, R.DATA
     try:
         R.C = {c: oc[c] for c in r25}
