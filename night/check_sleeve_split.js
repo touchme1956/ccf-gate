@@ -984,7 +984,8 @@ const srv = http.createServer((q, r) => {
     if (UF20 === 'all' || UF20 === 'etf') {
       DASHX = { XLV: { px: 171.99, prev: 171.99, chg: 0, chgPct: 0, src: 'check' }, FBT: { px: 263.90, prev: 263.90, chg: 0, chgPct: 0, src: 'check' },
                 SHLD: { px: 59.83, prev: 59.83, chg: 0, chgPct: 0, src: 'check' }, MISL: { px: 41.11, prev: 41.11, chg: 0, chgPct: 0, src: 'check' },
-                VBR: { px: 236.48, prev: 236.48, chg: 0, chgPct: 0, src: 'check' } };   // VBR は 2026-10-17 に配分へ（盤に入るのは main の market.yml から）
+                VBR: { px: 236.48, prev: 236.48, chg: 0, chgPct: 0, src: 'check' },
+                AVUV: { px: 119.35, prev: 119.35, chg: 0, chgPct: 0, src: 'check' } };   // VBR は 2026-10-17・AVUV は 2026-12-02 に配分へ（盤に入るのは main の market.yml から・AVUV は 2026-12-01 終値）
       const load20 = async (over) => {
         OVER = over;
         await pg.goto('http://localhost:' + PORT + '/index.html'); await pg.waitForTimeout(600);
