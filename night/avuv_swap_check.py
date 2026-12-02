@@ -14,7 +14,7 @@ AVUV の行: avuv_check.py（2026-10-16・事前登録 0709d1d5）と同じ作�
 併せて出す（判定に使わない）: 本物の記録だけの窓（2019-10〜2026-09・ドル・配当込み・毎月組み直し）の今と案・AVUV 単体と VBR・
   経費率・楽天の一覧（2026-12-02 の写し）に AVUV があるか。
 回帰の検査: ① R.main で作った VBR が unx の VBR と 1e-12 以内 ② 今の P15π・平均・最大下落が out/form_eval_vtv10b_1202.json の
-  今の main と小数2桁で一致 ③ 感度の主が measure と 1e-9 以内（USD・円）。外れれば止める。
+  今の main と表示の桁で一致（±0.05・初版は小数2桁で、measure の P15π が小数1桁表示のため1回目は止まった） ③ 感度の主が measure と 1e-9 以内（USD・円）。外れれば止める。
 使い方: python3 night/avuv_swap_check.py → out/avuv_swap_check.json
 """
 import csv, datetime, json, math, os, sys, time, subprocess
@@ -101,7 +101,7 @@ def main():
     a = tab[W][CUR]
     reg2 = dict(P15=(round(a['P15π'], 2), fe['②年15%以上の確率']), 平均=(round(a['π加重の平均の年率'], 2), fe['①期待の年率']),
                 最大下落=(round(a['最大下落'], 1), fe['④最大下落']))
-    ok2 = all(abs(x - y) < 0.006 for x, y in reg2.values())
+    ok2 = all(abs(x - y) <= 0.051 for x, y in reg2.values())  # measure の表示は P15π 小数1桁（25.7 対 25.65）＝回した後に表示の桁へ直した（a736bcf の後）
     k4, _ = N.chips_adj(rows, assets)
     vt = N.variants(F, rows, chains, k4)
     reg3 = N.regress_variants(vt, tab)
