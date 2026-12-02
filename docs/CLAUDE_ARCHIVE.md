@@ -22778,3 +22778,9 @@ AIRR＝First Trust RBA American Industrial Renaissance（米国の資本財の�
 - 案 − 今（主）: 平均 +0.05・15%以上 +0.7pt・5%未満 +0.2pt（悪い）・最悪の世界 −0.006・ぶれ +0.5・最大下落 0.4pt 浅い。感度5本すべて「差が小さい」。
 - 分解: 上乗せは XLV 5 → AVUV の分（XLV10/VBR5 → XLV5/AVUV10）。MISL は ITA より平均 −0.03（費用の差 年0.2pt 強が効く・2022-10 以前は ITA の写しなので記録の差は費用だけ）。AVUV を VBR に戻すと上乗せは消える。
 - MISL の本物の記録（2022-11〜）は ITA とほぼ同じ（10-22 の alloc_1022b_check: 年19.0% 対 19.2%・相関 0.856）。中身は Palantir・SpaceX を含む防衛テック寄り。
+
+## 配分を ETF の中 NASDAQ100 50 / SMH 20 / MISL 15 / AVUV 10 / FBT 5 にした（2026-12-02・ユーザー明示指示「NASDAQ100 50 / SMH20 /MISL15 / AVUV10/FBT5 これでマージして」）——ITA の15を MISL へ・XLV 10 と VBR 5 を AVUV 10 と FBT 5 へ。前後の比べは今と誤差の範囲＝人の判断
+
+- 変えたもの: `portfolio.json` の `target.ami_names`（XLV・VBR を名前ごと外した＝一度も買っていない・ITA は 2026-08〜09 に持っていたので0%の名前を残す・MISL・AVUV・FBT を足した）・`ami_weights`・`castle_rule_measure.sleeve`（QQQM 50 : SMH 20 : MISL 15 : AVUV 10 : FBT 5）・`nisa.rule`（成長投資枠は SMH・MISL・AVUV・FBT）。旧の姿は `target.ami_mix_superseded_2026_12_02`。`out/etf_profiles.json` に AVUV の中身（Alpha Vantage ETF_PROFILE 2026-11-27・786社・経費率 0.25%）。index.html は解説の配分の文だけ。採点・四関門・席・割り方の式・売却規律は不変。個別株0%・MSFT と ASML の別枠は不変。
+- 前後の物差し（`night/alloc_1202_check.py`・決まりは回す前にコミット・回帰の検査5つ通過）: 期待の年率 10.74→10.82%・年15%以上 25.7→26.9%・年5%未満 18.5→18.9%・最悪の世界 7.84→7.83%・ぶれ 20.1→21.0・最大下落 −66.6→−67.3%（円 −62.1→−62.6%）・過去26年の20年積立で15%以上 70.3→73.0%・100年の代用 30年の中央 1.256→1.303（最悪 1.028→1.073）・本物の記録 2019-10〜 年率 22.93→23.40%。判定は主の枠で「堅い価値なし〜小さい」（ドットコム級なしの枠だけ「前提しだい」）＝誤差の範囲。参考: MISL を ITA にした同じ形は平均 10.85%・年15%以上 27.0%（MISL の費用の分だけ ITA が上）。
+- ⚠ AVUV は楽天の米国 ETF の一覧（2026-12-02 の ETFD.csv・1,406本）に載っていない（ユーザーは楽天で買えると言う）＝最初に買う前にアプリで買えるかと NISA の印を確かめる。MISL・AVUV・FBT の値段が盤に入るのは main に入ったあとの market.yml から（それまで注文書は「価格未取得」）。
