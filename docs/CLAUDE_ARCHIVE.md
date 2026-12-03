@@ -22825,3 +22825,10 @@ AIRR＝First Trust RBA American Industrial Renaissance（米国の資本財の�
 
 ## 「45 / 20 / MISL 15 / AVUV 10 / FBT 10は？」（2026-12-03・ndx45_fbt10b_check・参考・配分は不変）
 同日朝の ndx45_fbt10_check と同じ形（測り直して数字は完全に一致）。**判定: 今のまま**（3つの枠とも堅い価値なし〜小さい）。期待の年率 10.82→10.87%・年15%以上 26.9 同じ・年5%未満 18.9→18.3%・最大下落 −67.3→−66.0%・100年 1.303→1.375・過去の20年で15%以上 73.0→71.6%。私の選んだ形（AVUV15/FBT5）とは期待の年率・年15%以上が同じで、守り（最大下落 −64.4・円 −59.4・100年 1.406）はそちらが上、過去の実績（71.6 対 66.2%）はこちらが上＝AVUV と FBT の5の置き場の好みの差。結果 `out/ndx45_fbt10b_check.json`。
+
+## 配分を ETF の中 NASDAQ100 45 / SMH 20 / MISL 15 / AVUV 10 / FBT 10 にした（2026-12-03・ユーザー明示指示「45/20/MISL15/AVUV10/FBT10 この形でマージして」）——NASDAQ100 の5を FBT へ。前後の比べは今と差が小さい＝人の判断
+
+- 変えたもの: `portfolio.json` の `target.ami_weights`（IFREE-NDX 50→45・FBT 5→10）・`castle_rule_measure.sleeve`（QQQM 45 : SMH 20 : MISL 15 : AVUV 10 : FBT 10）と note。旧の姿は `target.ami_mix_superseded_2026_12_03`。`ami_names`・`nisa.rule` は不変（本は同じ）。index.html は解説の配分の文だけ。個別株0%・MSFT と ASML の別枠は不変
+- 前後の物差し（`night/ndx45_fbt10b_check.py`・回す前にコミット・回帰5つ通過）: 期待の年率 10.82→10.87%・年15%以上 26.9%（同じ）・年5%未満 18.9→18.3%・最悪の世界 7.83→7.90%・最大下落 −67.3→−66.0%（円 −62.6→−61.2%）・100年の代用 1.303→1.375・過去26年の20年積立で15%以上 73.0→71.6%・本物の記録 23.40→22.95%。判定は3つの枠とも「堅い価値なし〜小さい」＝差は小さい。私の勧め（AVUV 15 / FBT 5）とは期待の年率と年15%以上が同じで、守りはそちら・過去の実績はこちらが上＝人の判断
+- 検査: audit_docs・check_html・validate_state・check_gate_parity（投下可は門と端末で一致）・check_pft_card（59✓）・check_fund_trade・check_sleeve_split
+- ⚠ AVUV は楽天の公式の一覧（12-02）に無い＝最初に買う前にアプリで確かめる（変わらず）
