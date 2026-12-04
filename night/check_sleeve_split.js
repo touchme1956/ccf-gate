@@ -601,6 +601,8 @@ const srv = http.createServer((q, r) => {
   }
   // 実データ（state.json＋全パック・割り方 'cat'）: 開始月を過ぎた設定にして、注文書と区分の比率と入金額の案内を読む
   const KO = base.target && base.target.kodomo_nisa, NPN = base.target && base.target.nisa;
+  // 2026-12-04〜「注文書はQQQMで出して」: NASDAQ100 の区分の鍵は正本の bucket から（旧は IFREE-NDX 固定）
+  const NDXK = 'n:' + String((KO && KO.bucket) || ((base.target || {}).ideco || {}).bucket || 'IFREE-NDX').toUpperCase();
   if (!KO || !(base.target.ideco)) ok(true, '   ⑮ 実データ: portfolio.json に target.kodomo_nisa か target.ideco が無い（飛ばす）');
   else {
     const IA = (base.target.ideco.members || []).reduce((a, x) => a + (+x.jpy || 0), 0), KA = (KO.members || []).reduce((a, x) => a + (+x.jpy || 0), 0);
@@ -609,7 +611,7 @@ const srv = http.createServer((q, r) => {
     const PLAN = NPT || (NPJ ? NPJ + IA + KA : 0);   // iDeCo とこどもNISA が両方始まった月の入金額の計画
     const readBox = async (amt) => {
       await pg.evaluate(a => { localStorage.setItem('pf:monthly_total', String(a)); showPage(5); }, amt); await pg.waitForTimeout(3200);
-      return pg.evaluate(() => {
+      return pg.evaluate((K) => {
         const box = [...document.querySelectorAll('#pg5 div')].find(d => /📋 今月の注文書/.test(d.innerText) && /合計 約/.test(d.innerText) && d.innerText.length < 8000);
         const t = box ? box.innerText : '', m = t.match(/合計 約¥([\d,]+)/), rr = t.match(/残り¥([\d,]+)/);
         const note = [...document.querySelectorAll('#pg5 .auto-note')].map(e => e.innerText).join(' ／ ');
@@ -617,11 +619,11 @@ const srv = http.createServer((q, r) => {
         const line = [...document.querySelectorAll('#pg5 div')].filter(d => /区分の比率が最優先・1株単位/.test(d.innerText) && d.innerText.length < 600).map(d => d.innerText).pop() || '';
         return { kd: /🧒 こどもNISA（子どもの口座の自動の積立・注文書では買わない）/.test(t), id: /🏦 iDeCo（自動引き落とし・注文書では買わない）/.test(t),
           tot: m ? +m[1].replace(/,/g, '') : null, rest: rr ? +rr[1].replace(/,/g, '') : 0, pre: pl.reduce((a, x) => a + (+x.jpy), 0), preN: pl.length,
-          kdTxt: ((document.querySelector('#pg5 .kodomo-row') || {}).innerText || ''), ndxRow: ((document.querySelector('#pg5 .catrow[data-cat="n:IFREE-NDX"]') || {}).innerText || ''),
+          kdTxt: ((document.querySelector('#pg5 .kodomo-row') || {}).innerText || ''), ndxRow: ((document.querySelector('#pg5 .catrow[data-cat="' + K + '"]') || {}).innerText || ''),
           line, foot: (t.match(/＋ こどもNISA[^\n]*/) || [''])[0],
-          ndxNow: (C && C['n:IFREE-NDX']) ? +C['n:IFREE-NDX'].now : null, tot0: C ? +C.tot : null,
+          ndxNow: (C && C[K]) ? +C[K].now : null, tot0: C ? +C.tot : null,
           note, warn: !!document.querySelector('#pg5 .plan-warn'), next: (document.querySelector('#pg5 .plan-next') || {}).innerText || '' };
-      });
+      }, NDXK);
     };
     const loadReal = async (over) => {
       OVER = over;
@@ -644,12 +646,12 @@ const srv = http.createServer((q, r) => {
        + '（入金 − iDeCo ¥' + IA.toLocaleString() + ' − こどもNISA ¥' + KA.toLocaleString() + '）・iDeCo とこどもNISA の行あり・区分に数えた分 ¥' + r1.pre.toLocaleString()
        + '（' + (KIN ? 'iDeCo＋こどもNISA' : 'iDeCo だけ') + '）・計画の警告なし');
     if (KIN) {
-      ok(r1.preN === 1 && /NASDAQ100 の区分に数える/.test(r1.kdTxt) && /✓ 保有へ/.test(r1.kdTxt)
+      ok(r1.preN === 1 && /(NASDAQ100|QQQM) の区分に数える/.test(r1.kdTxt) && /✓ 保有へ/.test(r1.kdTxt)
          && r1.ndxRow.includes('＋iDeCo ' + yen(IA)) && r1.ndxRow.includes('＋こどもNISA ' + yen(KA))
-         && r1.line.includes('＋iDeCo ' + yen(IA)) && r1.line.includes('＋こどもNISA ' + yen(KA)) && !/比率の外/.test(r1.line) && /NASDAQ100/.test(r1.foot),
+         && r1.line.includes('＋iDeCo ' + yen(IA)) && r1.line.includes('＋こどもNISA ' + yen(KA)) && !/比率の外/.test(r1.line) && /(NASDAQ100|QQQM)/.test(r1.foot),
          '   こどもNISA の行「…NASDAQ100 の区分に数える・✓ 保有へ」・区分の比率の表と上の1行が「＋iDeCo ' + yen(IA) + '＋こどもNISA ' + yen(KA) + '」（' + r1.ndxRow.replace(/\s+/g, ' ').slice(0, 90) + '）');
       // 「✓ 保有へ」: 口座 こどもNISA のロットを🏦保有へ（名義は members の who）。記録した後は NASDAQ100 の区分の「今」が増え、行が「記録済み」になる
-      const cl = await pg.evaluate(async () => {
+      const cl = await pg.evaluate(async (K) => {
         const btn = [...document.querySelectorAll('#pg5 .kodomo-row button')].find(b => /保有へ/.test(b.textContent));
         if (!btn) return { err: 'ボタンが無い' };
         const K0 = window.__ccfKodomo, upx = K0 ? +K0.upx : 0, fund = K0 ? K0.fund : '';
@@ -658,8 +660,8 @@ const srv = http.createServer((q, r) => {
         const ym = ccfTradeToday().slice(0, 7), lots = ((row && row.bdLots) || []).filter(l => l.acct === 'こどもNISA' && String(l.bd || '').slice(0, 7) === ym);
         const C = window.__ccfCat || null;
         return { upx, fund, lots, kdTxt: ((document.querySelector('#pg5 .kodomo-row') || {}).innerText || ''),
-          ndxNow: (C && C['n:IFREE-NDX']) ? +C['n:IFREE-NDX'].now : null, tot: C ? +C.tot : null };
-      });
+          ndxNow: (C && C[K]) ? +C[K].now : null, tot: C ? +C.tot : null };
+      }, NDXK);
       const lot = (cl.lots || [])[0], sh = cl.upx > 0 ? Math.floor(KA / cl.upx) : 0;
       const dHeld = (cl.ndxNow != null && r1.ndxNow != null) ? cl.ndxNow * cl.tot / 100 - r1.ndxNow * r1.tot0 / 100 : NaN, vLot = sh * cl.upx;
       ok(!cl.err && cl.lots.length === (KO.members || []).filter(x => +x.jpy > 0).length && !!lot && lot.who === (KO.members[0] || {}).who && lot.jpy === KA && lot.sh === sh
@@ -707,7 +709,7 @@ const srv = http.createServer((q, r) => {
   const OTHER_BOOK = (() => {
     const t = base.target || {}, w = t.ami_weights || {}, fund = t.ami_funds || {};
     if (+w.ITA > 0) return 'ITA';
-    return (t.ami_names || []).find(n => +w[n] > 0 && n !== 'SMH' && n !== 'XLK' && !fund[n] && !/-USD$/.test(n))  // XLK は⑰⑲で別に見る本（2026-12-04〜 目標10%） || 'ITA';
+    return (t.ami_names || []).find(n => +w[n] > 0 && n !== 'SMH' && n !== 'XLK' && n !== 'QQQM' && !Object.keys(t.ami_same_index || {}).includes(n) && !fund[n] && !/-USD$/.test(n))  // XLK は⑰⑲で別に見る本（2026-12-04〜 目標10%） || 'ITA';
   })();
   // ⑯ その他 ETF・投資信託（v9.9.206・2026-10-09 ユーザー明示指示「QQQ50% SMH20% 個別株15% その他ETF投資信託15%に変更して」）:
   //   target.ami_other の buy の本の区分に、目標0%で持っている本と目標に無い本（drop）の保有を数える。同じ指数の本（QQQM）は数えない
@@ -773,7 +775,7 @@ const srv = http.createServer((q, r) => {
        && Math.abs(w16.x.now - (w16off.x.now + zeroPct)) < 0.05 && w16.z && w16.z.now === 0 && !w16.zero
        && new RegExp('その他 ETF・投資信託（今は ' + BUY + ' で買う・[^）]*GRID を含む）').test(w16.rowTxt)
        // 区分の並びは ami_names の順（2026-10-10 に買う本が ITA になり、その他は SMH の後ろへ）——並びではなく4区分がそろっていることを見る
-       && /^NASDAQ100 ¥[\d,]+ ／ /.test(w16.line.trim()) && / ／ その他 ETF・投資信託 ¥[\d,]+/.test(w16.line) && / ／ SMH ¥[\d,]+/.test(w16.line) && / ／ 個別株 ¥[\d,]+/.test(w16.line),
+       && /^(NASDAQ100|QQQM) ¥[\d,]+ ／ /.test(w16.line.trim()) && / ／ その他 ETF・投資信託 ¥[\d,]+/.test(w16.line) && / ／ SMH ¥[\d,]+/.test(w16.line) && / ／ 個別株 ¥[\d,]+/.test(w16.line),
        '⑯ 実データ＋GRID 3株（買う本 ' + BUY + '）: その他の区分の今 ' + (w16.x ? w16.x.now.toFixed(1) : '?') + '%＝' + BUY + ' ' + (w16off.x ? w16off.x.now.toFixed(1) : '?') + '%＋目標0%の本（' + (w16off.z ? w16off.z.nm.join('・') : '?') + '）' + (+zeroPct).toFixed(1)
        + '%・区分の外の「その他」の行なし・表「' + w16.rowTxt.split('\n')[0].slice(0, 50) + '」・上の1行「' + w16.line.trim().slice(0, 60) + '」');
     ok(w16off.x && w16off.x.nm === BUY && !w16off.x.other && /その他（目標0%で持ち続けている本：[^）]*GRID/.test(w16off.zero),
@@ -1000,8 +1002,8 @@ const srv = http.createServer((q, r) => {
           const tagged = [...document.querySelectorAll('#pg5 .first-tag')].map(e => ((e.closest('.planrow') || {}).innerText || '').split('\n')[0].trim());
           const line = [...document.querySelectorAll('#pg5 div')].filter(d => /区分の比率が最優先/.test(d.innerText) && /1株単位/.test(d.innerText) && d.innerText.length < 600).map(d => d.innerText).pop() || '';
           const note = ((document.querySelector('#pg5 .first-note') || {}).innerText || '');
-          const sum = (txt.match(/合計 約¥([\d,]+)（個別株 ¥([\d,]+)／/) || []);
-          return { tagged, line, note, total: +(sum[1] || '0').replace(/,/g, ''), castle: +(sum[2] || '0').replace(/,/g, '') };
+          const sum = (txt.match(/合計 約¥([\d,]+)（個別株 ¥([\d,]+)／/) || []), rr = txt.match(/残り¥([\d,]+)/);
+          return { tagged, line, note, total: +(sum[1] || '0').replace(/,/g, '') + (rr ? +rr[1].replace(/,/g, '') : 0), castle: +(sum[2] || '0').replace(/,/g, '') };
         });
       };
       const r20 = await load20(withMode('cat'));
@@ -1312,16 +1314,16 @@ const srv = http.createServer((q, r) => {
         await pg.reload(); await pg.waitForTimeout(1500);
         await pg.evaluate(() => ccfImportAllPacks()); await pg.waitForTimeout(1800);
         await pg.evaluate(() => { localStorage.setItem('pf:monthly_total', '200000'); showPage(5); }); await pg.waitForTimeout(3200);
-        const a = await pg.evaluate(() => {
+        const a = await pg.evaluate((K) => {
           const C = window.__ccfCat || {}, txt = ((document.querySelector('#pg5') || {}).innerText || '');
           const orow = ((document.querySelector('#pg5 .catrow[data-cat="outside"]') || {}).innerText || '');
-          return { ndx: C['n:IFREE-NDX'] ? C['n:IFREE-NDX'].now : null, smh: C['n:SMH'] ? C['n:SMH'].now : null, c: C.c ? C.c.now : null,
+          return { ndx: C[K] ? C[K].now : null, smh: C['n:SMH'] ? C['n:SMH'].now : null, c: C.c ? C.c.now : null,
             sum: (window.ccfCatKeys ? window.ccfCatKeys(C) : []).reduce((s, k) => s + (+C[k].now || 0), 0),
             carry: (window.__ccfCarry || []).map(x => x.t), outs: (window.__ccfOutside || []).map(x => x.t), outW: C._out ? C._out.now : null,
             orow, sec: /⊘ 別枠（比率の計算に入れない・売らずに持ち続ける）/.test(txt), note: /区分の「今」は別枠を除いた合計に対する%/.test(txt),
             chip: (txt.match(/◆保有\d+%・別枠/g) || []).length, cinChip: /◆保有\d+%・(NASDAQ100|SMH) に数える/.test(txt),
             tot: +((txt.match(/合計 約?¥([\d,]+)/) || [0, '0'])[1]).replace(/,/g, '') };
-        });
+        }, NDXK);
         await pg.evaluate(() => showPage(6)); await pg.waitForTimeout(3000);
         const b6 = await pg.evaluate(ts => { const g = t => { const e = document.querySelector('#pftCard [data-k="c:' + t + '"]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; };
           const n = document.querySelector('#pftCard .pft-outnote'); return { pft: ts.map(g), note: n ? n.innerText : '' }; }, ROU);
