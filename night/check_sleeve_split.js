@@ -707,7 +707,7 @@ const srv = http.createServer((q, r) => {
   const OTHER_BOOK = (() => {
     const t = base.target || {}, w = t.ami_weights || {}, fund = t.ami_funds || {};
     if (+w.ITA > 0) return 'ITA';
-    return (t.ami_names || []).find(n => +w[n] > 0 && n !== 'SMH' && !fund[n] && !/-USD$/.test(n)) || 'ITA';
+    return (t.ami_names || []).find(n => +w[n] > 0 && n !== 'SMH' && n !== 'XLK' && !fund[n] && !/-USD$/.test(n))  // XLK は⑰⑲で別に見る本（2026-12-04〜 目標10%） || 'ITA';
   })();
   // ⑯ その他 ETF・投資信託（v9.9.206・2026-10-09 ユーザー明示指示「QQQ50% SMH20% 個別株15% その他ETF投資信託15%に変更して」）:
   //   target.ami_other の buy の本の区分に、目標0%で持っている本と目標に無い本（drop）の保有を数える。同じ指数の本（QQQM）は数えない
@@ -937,7 +937,7 @@ const srv = http.createServer((q, r) => {
     }, OTHER_BOOK);
     ok(q19.ita && q19.ita.nm === OTHER_BOOK && !q19.ita.other && !q19.err && new RegExp(' ／ ' + OTHER_BOOK + ' ¥[\\d,]+').test(q19.line) && !/その他/.test(q19.line)
        && new RegExp('^◈ ' + OTHER_BOOK).test(q19.itaRow.trim()) && !/その他/.test(q19.itaRow) && !q19.other && !q19.zeroRow && q19.zn.length === 0
-       && (((base.target.ami_same_bucket || {})['IFREE-NDX'] || []).includes('XLK') ? /XLK（NASDAQ100 に数える）/.test(q19.z) : (q19.keys.includes('n:XLK') && !/XLK/.test(q19.z)))  // 2026-12-04〜 XLK は目標10%の自分の区分
+       && (((base.target.ami_same_bucket || {})['IFREE-NDX'] || []).includes('XLK') ? /XLK（NASDAQ100 に数える）/.test(q19.z) : (q19.keys.includes('n:XLK') && !/XLK（NASDAQ100 に数える）/.test(q19.z)))  // 2026-12-04〜 XLK は目標10%の自分の区分
        && q19.keys.includes('n:' + OTHER_BOOK),
        '⑲ 正本（その他の区分なし・入金17万）: 区分 ' + q19.keys.join(' / ') + '・表「' + q19.itaRow.split('\n')[0].slice(0, 40) + '」・上の1行「' + q19.line.trim().slice(0, 90)
        + '」・「その他 ETF・投資信託」の文字なし・区分の外の行なし・「' + ((q19.z.match(/XLK（[^）]*）/) || [''])[0]) + '」');
