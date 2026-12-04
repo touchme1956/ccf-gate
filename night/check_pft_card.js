@@ -191,7 +191,9 @@ const RANK = String(T.castle_weighting || '').toLowerCase() === 'rank' && Array.
         : '目標0%で持つ ETF（QQQM・XLK）は同じ指数・同じ扱いで NASDAQ100 に数えた＝目標0%の行は出ない');
       const r2 = await model(p, { pf: base, led: ledAll, seats: SEATS10.slice(0, 5), fx: FX, pfRows, nmOf, mut: 'noOther' });
       const xk = r2.M.etfExtra.find(x => x.k === 'n:XLK');
-      ok(!!xk && xk.tw === 0 && near(xk.now, W('XLK'), 0.001) && r2.rows.some(q => q.k === 'n:XLK' && q.z), `その他の区分も同じ扱いの設定も無ければ XLK は目標0%の行（今 ${xk ? xk.now.toFixed(2) : '—'}%・売らずに持ち続ける）`);
+      if (!(WN.XLK > 0)) ok(!!xk && xk.tw === 0 && near(xk.now, W('XLK'), 0.001) && r2.rows.some(q => q.k === 'n:XLK' && q.z), `その他の区分も同じ扱いの設定も無ければ XLK は目標0%の行（今 ${xk ? xk.now.toFixed(2) : '—'}%・売らずに持ち続ける）`);
+      // 2026-12-04 ユーザー明示指示「NASDAQ100 40 /XLK10/ …」で XLK は目標10%の自分の区分——目標0%の行には出ず、区分の行に出る
+      else ok(!xk && r2.M.etf.some(x => x.k === 'n:XLK' && near(x.tw, WN.XLK, 1e-9)), `XLK は目標 ${WN.XLK}% の自分の区分（目標0%の行には出ない）`);
     }
 
     console.log(`■ A3. 個別株の重み（${RANK ? 'castle_rank_weights ' + JSON.stringify(T.castle_rank_weights) : '順位の重みが無い→合計だけ'}）`);
