@@ -939,7 +939,7 @@ const srv = http.createServer((q, r) => {
     }, OTHER_BOOK);
     ok(q19.ita && q19.ita.nm === OTHER_BOOK && !q19.ita.other && !q19.err && new RegExp(' ／ ' + OTHER_BOOK + ' ¥[\\d,]+').test(q19.line) && !/その他/.test(q19.line)
        && new RegExp('^◈ ' + OTHER_BOOK).test(q19.itaRow.trim()) && !/その他/.test(q19.itaRow) && !q19.other && !q19.zeroRow && q19.zn.length === 0
-       && (((base.target.ami_same_bucket || {})['IFREE-NDX'] || []).includes('XLK') ? /XLK（NASDAQ100 に数える）/.test(q19.z) : (q19.keys.includes('n:XLK') && !/XLK（NASDAQ100 に数える）/.test(q19.z)))  // 2026-12-04〜 XLK は目標10%の自分の区分
+       && (Object.values(base.target.ami_same_bucket || {}).some(v => Array.isArray(v) && v.includes('XLK')) ? /XLK（(NASDAQ100|QQQM) に数える）/.test(q19.z) : (q19.keys.includes('n:XLK') && !/XLK（NASDAQ100 に数える）/.test(q19.z)))  // 2026-12-04〜 XLK は目標10%の自分の区分
        && q19.keys.includes('n:' + OTHER_BOOK),
        '⑲ 正本（その他の区分なし・入金17万）: 区分 ' + q19.keys.join(' / ') + '・表「' + q19.itaRow.split('\n')[0].slice(0, 40) + '」・上の1行「' + q19.line.trim().slice(0, 90)
        + '」・「その他 ETF・投資信託」の文字なし・区分の外の行なし・「' + ((q19.z.match(/XLK（[^）]*）/) || [''])[0]) + '」');
@@ -1061,7 +1061,15 @@ const srv = http.createServer((q, r) => {
     if (has21 || old21) {
       if (!has21) DASHX = { 'RPLUS-SOX': { px: 3.0943, prev: 3.0943, chg: 0, chgPct: 0, src: 'check' } };   // 盤に基準価額が無ければ足す（1口あたりの円・2026-10-14）
       // 2026-11-02〜: 正本は MSFT を NASDAQ100 の区分に数える（NASDAQ100 75%）＝「NASDAQ100 も目標を下回る形」を作るため、個別株を ETF の区分に数えない形（ownCastle・頭の★）で見る
-      const two = (m) => { const o = ownCastle(withSox(withMode(m))), W = o.target.ami_weights;   // NASDAQ100 も目標を下回る形（合計は ami_net_pct のまま）
+      // 2026-12-04〜: 正本は NASDAQ100 を QQQM（株）で買う＝iFreeNEXT は QQQM の区分に数える。投資信託の区分を2つ作るため、検査の中だけ iFreeNEXT を NASDAQ100 の器に戻す（ami_order_vehicle_superseded_2026_12_04 の形）
+      const ifreeVehicle = (o) => { const T = o.target, si = T.ami_same_index || {}, W = T.ami_weights;
+        if (!(si.QQQM || []).includes('IFREE-NDX')) return o;
+        W['IFREE-NDX'] = (+W['IFREE-NDX'] || 0) + (+W.QQQM || 0); W.QQQM = 0;
+        T.ami_same_index = Object.assign({}, si, { 'IFREE-NDX': ['QQQM'].concat(si.QQQM.filter(x => x !== 'IFREE-NDX')) }); delete T.ami_same_index.QQQM;
+        if (T.ami_same_bucket) T.ami_same_bucket = {};   // XLK（ETF の中の約48%）を NASDAQ100 に数えると区分が目標を超え、投資信託の区分が2つとも受け取る形にならない＝検査の中だけ数えない
+        for (const k of ['ideco', 'kodomo_nisa']) if (T[k] && T[k].bucket === 'QQQM') T[k] = Object.assign({}, T[k], { bucket: 'IFREE-NDX' });
+        return o; };
+      const two = (m) => { const o = ifreeVehicle(ownCastle(withSox(withMode(m)))), W = o.target.ami_weights;   // NASDAQ100 も目標を下回る形（合計は ami_net_pct のまま）
         const d = Math.min(+W.SMH || 0, 15); W['IFREE-NDX'] = (+W['IFREE-NDX'] || 0) + d; W.SMH = (+W.SMH || 0) - d; return o; };
       const load21 = async (over, amt) => {
         OVER = over;
@@ -1080,6 +1088,7 @@ const srv = http.createServer((q, r) => {
       };
       const r21 = await load21(two('cat'), 1000000);
       const both = r21.fr.filter(x => /残りの円は投資信託へ/.test(x) && /[2-9]本の取り分の比で分ける/.test(x));
+      if (process.env.CSS_DEBUG21) console.log('DEBUG21', JSON.stringify(r21.fr));
       ok(r21.fr.length >= 2 && both.length >= 2 && !r21.fr.some(x => /残りの円は全部ここへ/.test(x)) && r21.tot <= 1000000,
          '㉑ 実データ（' + (fund21.length >= 2 ? '正本の投資信託 ' + fund21.join('・') + '・' : has21 ? '' : '正本に無いので楽天・プラス・SOX 10 を検査の中で足し、') + 'SMH の15を NASDAQ100 へ移した形・入金100万）: 金額で買う行 ' + r21.fr.length + '本のうち ' + both.length + '本が「残りの円は投資信託へ（N本の取り分の比で分ける）」・「全部ここへ」は無し・合計 ¥' + r21.tot.toLocaleString());
       const r21g = await load21(two('gap'), 1000000);
