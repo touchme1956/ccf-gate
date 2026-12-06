@@ -25,7 +25,11 @@ us-gaap・暦年2025〔無ければ2024〕と3年前）と今日の株価（Yaho
   探す範囲（形）: 楽天で買える候補（＋AVUV）を単体の S で並べた上位12本の中から、NASDAQ100（QQQM）40〜60%
    （ユーザー「NASDAQは40%は欲しい」）＋ほかの本 5〜30%・5%刻み・本数は QQQM を入れて最大5本。
   条件: ①中身の1社の比重 ≤ 10%（重なりを足した値）②半導体（SMH と SOX の中身の会社）≤ 35%
-   ③加重の経費率 ≤ 0.30% ④赤字の重み ≤ VOO ⑤被覆 ≥ 70%。
+   ③加重の経費率 ≤ 0.30% ④赤字の重み ≤ 今の main ⑤被覆 ≥ 70%。
+   ★追記（初回の実行の後・形の結果を見る前）: ④は初め『≤ VOO』だったが、QQQM 単体の赤字の重みが VOO を上回り
+    （QQQM 40%以上の範囲では満たす形が0）条件が成り立たなかったので『≤ 今の main』へ替えた。同じ実行で、空白を含む
+    外国株の名前が株価の取得の束ごと落とし（AZO・CRM・KLAC ほか米国株も巻き添え）ていた＝英数字の名前だけを取りに行く形に直した。
+    その実行で見たのは ETF ごとの値と main の値だけ（形の並びは0件で見ていない）。
   答え: 条件を通った形のうち S が最大。並べて 今の main・上位10。AVUV は楽天の公式の一覧に無い印。
   ⚠ 中身は2026-08〜12時点の写真・決算は1年分＝循環の山の会社（半導体の記憶装置）は益回りが高く出る。
 """
@@ -93,7 +97,8 @@ def fundamentals():
 def prices(tickers):
     fn = os.path.join(CACHE, 'px_20261206.json')
     px = json.load(open(fn)) if os.path.exists(fn) else {}
-    need = [t for t in tickers if t not in px]
+    import re
+    need = [t for t in tickers if re.fullmatch(r'[A-Z0-9][A-Z0-9.\-]{0,9}', t) and px.get(t) is None]
     for i in range(0, len(need), 20):
         b = need[i:i + 20]
         url = 'https://query1.finance.yahoo.com/v7/finance/spark?range=5d&interval=1d&symbols=' + ','.join(b)
@@ -242,6 +247,7 @@ def main():
         return out
 
     import numpy as np
+    mainv = mix(MAIN)
     single = {k: mix({'QQQM': 0.0001, k: 100}) for k in cands}
     pool = sorted(cands, key=lambda k: -single[k]['S'])[:TOPK]
     if 'AVUV' in cands and 'AVUV' not in pool:
@@ -277,7 +283,7 @@ def main():
                     if look.max() > CAP_NAME or look[smask].sum() > CAP_SEMI or w @ er > CAP_FEE or w @ cov < .70:
                         continue
                     v = {key: (w @ num[key]) / (w @ den[key]) for key in W_S}
-                    if v['LOSS'] > base['LOSS']:
+                    if v['LOSS'] > mainv['LOSS']:
                         continue
                     S = sum(W_S[key] * (v[key] - base[key]) / sd[key] for key in W_S)
                     form = {funds[j]: int(round(w[j] * 100)) for j in range(len(funds)) if w[j] > 0}
