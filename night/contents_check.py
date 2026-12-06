@@ -290,18 +290,23 @@ def main():
                     forms.append((S, form, None))
     forms.sort(key=lambda z: -z[0])
     NPASS = len(forms)
+    BYCORE = {c: next(((sc, f) for sc, f, _ in forms if f['QQQM'] == c), None) for c in range(CORE[1], CORE[2] + 1, STEP)}
+    NOAV = next(((sc, f) for sc, f, _ in forms if 'AVUV' not in f), None)
     forms = [(s, f, mix(f)) for s, f, _ in forms[:400]]
     forms.sort(key=lambda z: -z[0])
     res = dict(made='2026-12-06', rule=__doc__.split('\n')[0], weights=W_S,
                voo=base, main=dict(form=MAIN, **mix(MAIN)),
                funds={k: dict(R[k], er=E[k]['er'], n=len(E[k]['h']), rakuten=k not in RAKUTEN_NO) for k in E},
                n_forms_pass=NPASS, pool=pool, single={k: round(single[k]['S'], 3) for k in cands},
-               top=[dict(S=round(s, 3), form=f, **m) for s, f, m in forms[:15]],
+               top=[dict(m, form=f) for s, f, m in forms[:15]],
                companies_measured=len(M), tickers=len(tick))
     # 本数ごとの最良・AVUV を使わない最良
-    res['best_no_avuv'] = next((dict(S=s, form=f, **m) for s, f, m in forms if 'AVUV' not in f), None)
-    res['best_by_core'] = {c: next((dict(S=s, form=f, **m) for s, f, m in forms if f['QQQM'] == c), None)
-                           for c in range(CORE[1], CORE[2] + 1, STEP)}
+    res['best_no_avuv'] = dict(mix(NOAV[1]), form=NOAV[1]) if NOAV else None
+    res['best_by_core'] = {c: (dict(mix(v[1]), form=v[1]) if v else None) for c, v in BYCORE.items()}
+    # 参考（選び方の外・事後）: 今の main から近い形
+    REF = [{'QQQM': 50, 'SMH': 15, 'VIG': 20, 'VTV': 15}, {'QQQM': 40, 'SMH': 15, 'VIG': 30, 'VTV': 15},
+           {'QQQM': 50, 'SMH': 15, 'MISL': 15, 'XLV': 10, 'VTV': 10}, {'QQQM': 50, 'SMH': 15, 'VIG': 15, 'XLV': 10, 'VTV': 10}]
+    res['ref_posthoc'] = [dict(mix(f), form=f) for f in REF]
     json.dump(res, open(OUT, 'w'), ensure_ascii=False, indent=1, default=float)
     print('companies', len(M), 'of', len(tick), 'forms pass', NPASS, 'pool', pool)
     for k in ['VOO', 'QQQM'] + cands:

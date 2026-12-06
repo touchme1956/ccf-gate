@@ -549,6 +549,7 @@ awk '/^## /{p=0} /^## .*キーワード/{p=1} p' docs/CLAUDE_ARCHIVE.md  # 節�
 | 22842 | 2026-12-04 | 注文書の NASDAQ100 を QQQM で出すようにした（ユーザー明示指示「注文書はQQQMで出して」）——ami_weights の IFREE-NDX 40→0・QQQM 40・ami_same_index の鍵を QQQM に（iFreeNEXT・QNDX・iDeCo の本は QQQM の区分に数える）・iDeCo とこどもNISA の bucket も QQQM。配分・採点は不変。今月 QQQM 12株・SMH 1・MISL 46・AVUV 11・FBT 5株・残り ¥31,000（金額で買う本が無いので端数は翌月へ）。QQQM は成長投資枠（費用 0.15%） |
 | 22848 | 2026-12-04 | 配分を ETF の中 NASDAQ100 45 / SMH 20 / MISL 15 / AVUV 10 / FBT 10 にした（ユーザー明示指示「NASDQ100 50/ SMH 20 / MISL 15 / AVUV 10 / FBT 10これでマージして。」→ 合計105%だったので本人に確かめて NASDAQ100 45＝12-03 の形）——XLK 10 を NASDAQ100 5 と SMH 5 へ・XLK の保有は再び NASDAQ100（QQQM）の区分に数える。判定は今のまま（差が小さい・期待の年率 10.79→10.87%・年15%以上 26.2→26.9%・最大下落 −65.9→−66.0%・過去の20年で15%以上 66.2→71.6%）＝人の判断。今月 QQQM 4・SMH 4・MISL 59・AVUV 14・FBT 5株・残り ¥41,500 |
 | 22856 | 2026-12-06 | 配分を ETF の中 NASDAQ100 50 / SMH 15 / MISL 15 / XLV 10 / AVUV 10 にした（ユーザー明示指示「NASDAQ100 50 / SMH 15 / MISL 15 / XLV 10 / AVUV10 これでマージして」）——SMH の5を NASDAQ100 へ・FBT の10を XLV へ（FBT は名前ごと外した）。判定は好みの差（ndx50_1206_check・期待の年率 10.87→10.65%・年15%以上 26.9→24.8%・最大下落 −66.0→−63.8%・年5%未満 18.3→17.9%・過去の20年で15%以上 71.6→63.5%・NVDA 8.3→7.6%）＝守り寄り・人の判断。今月 QQQM 5・SMH 2・MISL 65・XLV 10・AVUV 15株・残り ¥15,600（XLV の値段は main に入ったあとの market.yml から） |
+| 22864 | 2026-12-06 | ETF の中身（収益性・割安・希薄化・赤字）で理想の形を探した（contents_check・参考・配分は不変）——答え QQQM 40 / VIG 30 / VUG 10 / VTV 20（同点に 40/SMH15/VIG30/VTV15）・今の main は中身の点で VOO を下回る（MISL・AVUV の赤字と低収益）。単体の上位 VIG・SMH・VUG・VTV・下位 FBT・MISL・IJR・ITA |
 
 ## コマンド
 - 年1回（1-2月）発掘: `python run_gate0_local.py`
