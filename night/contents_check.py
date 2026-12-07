@@ -47,6 +47,7 @@ MAIN = {'QQQM': 50, 'SMH': 15, 'MISL': 15, 'XLV': 10, 'AVUV': 10}
 CORE = ('QQQM', 40, 60)
 OTHER_MAX, STEP, MAX_N, TOPK = 30, 5, 5, 12
 CAP_NAME, CAP_SEMI, CAP_FEE = 10.0, 35.0, 0.30
+USE_LOSS_CAP = True  # 2026-12-07 追加: 事後の感度（contents_check_ev）が外すための口・既定は前と同じ
 REV = ['Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax',
        'RevenueFromContractWithCustomerIncludingAssessedTax', 'SalesRevenueNet']
 COGS = ['CostOfRevenue', 'CostOfGoodsAndServicesSold']
@@ -283,7 +284,7 @@ def main():
                     if look.max() > CAP_NAME or look[smask].sum() > CAP_SEMI or w @ er > CAP_FEE or w @ cov < .70:
                         continue
                     v = {key: (w @ num[key]) / (w @ den[key]) for key in W_S}
-                    if v['LOSS'] > mainv['LOSS']:
+                    if USE_LOSS_CAP and v['LOSS'] > mainv['LOSS']:
                         continue
                     S = sum(W_S[key] * (v[key] - base[key]) / sd[key] for key in W_S)
                     form = {funds[j]: int(round(w[j] * 100)) for j in range(len(funds)) if w[j] > 0}
