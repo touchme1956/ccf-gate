@@ -90,13 +90,30 @@ def main():
     qs, _ = NR.build_copies(C)
     ct = BCc.CentP(U, P, {**C['parts'], 'QQQM': qs['V1']})
 
+    # 中身（半導体・NVDA）: beat_ret_check と同じ出どころの順（etf_profiles → bestpf_ext の写し／etf_forward_profiles → VOO は sp500_compare の定数）
+    import sp500_compare as SPC
     prof = L.jload(os.path.join(BASE, 'out', 'etf_profiles.json')) or {}
+    prof_old = prof.get('etfs') or {}
+    pn = json.load(open(os.path.join(BASE, 'out', 'etf_forward_profiles.json'))).get('etfs') or {}
+    pn = {**pn, **U.R.EXTRA_PROFILES}
+    av = U.X.av_profiles()
     semi = {}
     for c in sorted(set(FUNDS) | {'VOO'}):
         look, unk = L.explode({c: 1e6}, prof)
-        if sum(unk.values()) / 1e6 >= 0.5:
+        if sum(unk.values()) / 1e6 < 0.5:
+            semi[c] = dict(semi=sum(v for t, v in look.items() if t in L.SEMI) / 1e6, nvda=look.get('NVDA', 0.0) / 1e6)
+            continue
+        if c == 'VOO':
+            semi[c] = dict(semi=sum(SPC.VOO_SEMI.values()) / 100, nvda=SPC.VOO_SEMI['NVDA'] / 100)
+            continue
+        if c in U.X.SECTOR_NEW and c in av:
+            h = [(x[0], x[1]) for x in U.X.holdings_for_R(c, av[c]) if x and x[0] and x[0] != 'n/a']
+        else:
+            h = U.R.holdings_of(c, prof_old, pn)
+        if not h:
             raise SystemExit(f'中身が読めない本: {c}')
-        semi[c] = dict(semi=sum(v for t, v in look.items() if t in L.SEMI) / 1e6, nvda=look.get('NVDA', 0.0) / 1e6)
+        semi[c] = dict(semi=sum(w for t, w in h if t.upper() in L.SEMI), nvda=sum(w for t, w in h if t.upper() == 'NVDA'))
+    log('半導体の割合', {c: round(100 * v['semi'], 1) for c, v in semi.items()})
 
     def W_of(forms):
         return np.array([[f.get(c, 0) for c in P] for f in forms], dtype=np.float64)
