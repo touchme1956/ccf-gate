@@ -6,6 +6,8 @@
   参考に AVUV の10を NASDAQ100 へ回す形（QQQM 60）も並べる（判定には使わない）。参考D と回帰④（AVUV の行）は元のまま。
   100年の代用の VUG は French の BIG LoBM（best15_check と同じ）。
   判定の決まりは元の道具と同じ（主の枠の judge のまとめ・相手は今）。
+★追記（2026-12-07・VUG の結果を見た後・ユーザー「ＶＩＧにして」）: 案2＝AVUV の10を VIG へ（QQQM 50/SMH 15/MISL 15/XLV 10/VIG 10）を足した。
+  判定の決まりは案と同じ（相手は今）。VIG は100年の写しが無い＝100年の物差しは測らない（None）。
 ★形・物差し・判定の決まりはこの頭に書いたとおりで、結果を見る前にこのファイルをコミットする。
 使い方: python3 night/avuv_to_vug_check.py → out/avuv_to_vug_check.json
 """
@@ -16,6 +18,7 @@ sys.path.insert(0, os.path.join(BASE, 'night'))
 OUT = os.path.join(BASE, 'out', 'avuv_to_vug_check.json')
 NOW = {'QQQM': 50, 'SMH': 15, 'MISL': 15, 'XLV': 10, 'AVUV': 10}
 CUR, NEW = '今（main）', '案（AVUV→VUG）'
+NEW2 = '案2（AVUV→VIG）'
 REF = {'参考（AVUV→NASDAQ100）': {'QQQM': 60, 'SMH': 15, 'MISL': 15, 'XLV': 10}}
 
 import avuv_check as AC      # noqa: E402
@@ -80,7 +83,7 @@ def main():
     for c in ('AVUV',):
         rows[c], chains[c] = dict(rowsR[c]), dict(chainsR[c])
 
-    F = {CUR: dict(NOW), NEW: {'QQQM': 50, 'SMH': 15, 'MISL': 15, 'XLV': 10, 'VUG': 10}, **REF, '参考D（VBR5→AVUV5）': {'QQQM': 50, 'SMH': 20, 'ITA': 15, 'XLV': 10, 'AVUV': 5}}
+    F = {CUR: dict(NOW), NEW: {'QQQM': 50, 'SMH': 15, 'MISL': 15, 'XLV': 10, 'VUG': 10}, NEW2: {'QQQM': 50, 'SMH': 15, 'MISL': 15, 'XLV': 10, 'VIG': 10}, **REF, '参考D（VBR5→AVUV5）': {'QQQM': 50, 'SMH': 20, 'ITA': 15, 'XLV': 10, 'AVUV': 5}}
     assets = sorted({a for f in F.values() for a in f} | {'VOO'})
     mega = U.mega_map(rows, assets)
     tab = U.measure(F, rows, chains, mega=mega)
