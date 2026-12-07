@@ -7,6 +7,8 @@
   100年の代用の VUG は French の BIG LoBM（best15_check と同じ）。
   判定の決まりは元の道具と同じ（主の枠の judge のまとめ・相手は今）。
 ★追記（2026-12-07・VUG の結果を見た後・ユーザー「ＶＩＧにして」）: 案2＝AVUV の10を VIG へ（QQQM 50/SMH 15/MISL 15/XLV 10/VIG 10）を足した。
+  ★追記2（回したら VIG の系列が 2006-05 からで窓 2000-09〜 に足りず止まった）: VIG の 2006-05 以前を代わりでつなぐ。
+  候補 VDIGX（Vanguard 配当成長）と French の BIG HiOP（VIG の費用を引く）のうち、VIG との相関（2006-06〜）が高いほう（AVUV と同じ作法）。
   判定の決まりは案と同じ（相手は今）。VIG は100年の写しが無い＝100年の物差しは測らない（None）。
 ★形・物差し・判定の決まりはこの頭に書いたとおりで、結果を見る前にこのファイルをコミットする。
 使い方: python3 night/avuv_to_vug_check.py → out/avuv_to_vug_check.json
@@ -19,6 +21,7 @@ OUT = os.path.join(BASE, 'out', 'avuv_to_vug_check.json')
 NOW = {'QQQM': 50, 'SMH': 15, 'MISL': 15, 'XLV': 10, 'AVUV': 10}
 CUR, NEW = '今（main）', '案（AVUV→VUG）'
 NEW2 = '案2（AVUV→VIG）'
+VIG_LAST = 200605
 REF = {'参考（AVUV→NASDAQ100）': {'QQQM': 60, 'SMH': 15, 'MISL': 15, 'XLV': 10}}
 
 import avuv_check as AC      # noqa: E402
@@ -73,6 +76,16 @@ def main():
         R.EXTRA_STYLE['AVUV'] = 'VBR'
         hold = [[h['symbol'], float(h['weight'])] for h in prof['holdings'] if h.get('symbol') and h['symbol'] != 'n/a']
         R.EXTRA_PROFILES['AVUV'] = dict(er=er, dy=float(prof['dividend_yield']), holdings=hold)
+        vig = M.yahoo('VIG')
+        hiop = R.french_vw('6_Portfolios_ME_OP_2x3', 'BIG HiOP', want='Average Value Weighted Returns')
+        vig_c = {'VDIGX': M.yahoo('VDIGX'), 'FRENCH_BIG_HIOP_VIG': {k: v - 0.0005 / 12 for k, v in hiop.items()}}
+        vk = [m for m in sorted(vig) if m > VIG_LAST]
+        vig_corr = {c: M.corr([vig[m] for m in vk if m in p], [p[m] for m in vk if m in p]) for c, p in vig_c.items()
+                    if all(m in p for m in R.months(200009, VIG_LAST))}
+        vbest = max(vig_corr, key=vig_corr.get)
+        R.EXTRA_PROXY['FRENCH_BIG_HIOP_VIG'] = lambda: vig_c['FRENCH_BIG_HIOP_VIG']
+        R.EXTRA_PROXY['VDIGX'] = lambda: vig_c['VDIGX']
+        R.DATA['VIG'] = ('VIG', vbest, VIG_LAST)
         with X.sec_env():
             ext = R.main(write=False)
     finally:
@@ -80,7 +93,7 @@ def main():
     rowsR, chainsR = ext['rows'], ext['chains']
     reg1 = {k: abs(rows['VBR'][k] - rowsR['VBR'][k]) for k in ('A1', 'A2', 'B', 'C', 'A1_gross')}
     ok1 = max(reg1.values()) <= 1e-12 and chainsR['VBR'] == chains['VBR']
-    for c in ('AVUV',):
+    for c in ('AVUV', 'VIG'):
         rows[c], chains[c] = dict(rowsR[c]), dict(chainsR[c])
 
     F = {CUR: dict(NOW), NEW: {'QQQM': 50, 'SMH': 15, 'MISL': 15, 'XLV': 10, 'VUG': 10}, NEW2: {'QQQM': 50, 'SMH': 15, 'MISL': 15, 'XLV': 10, 'VIG': 10}, **REF, '参考D（VBR5→AVUV5）': {'QQQM': 50, 'SMH': 20, 'ITA': 15, 'XLV': 10, 'AVUV': 5}}
@@ -110,7 +123,7 @@ def main():
                    '③ 感度の主と measure（USD）': {k: v for k, v in reg3.items() if k != 'rows'},
                    '④ AVUV の行が avuv_swap_check と一致': dict(ok=ok4, 値=reg4),
                    '⑤ 感度の主と measure（円）': {k: v for k, v in reg5.items() if k != 'rows'}},
-               代わり=dict(AVUV=dict(選んだ=best, 相関={k: round(v, 4) for k, v in raw.items()})))
+               代わり=dict(AVUV=dict(選んだ=best, 相関={k: round(v, 4) for k, v in raw.items()}), VIG=dict(選んだ=vbest, 相関={k: round(v, 4) for k, v in vig_corr.items()})))
     if not (ok1 and ok2 and ok4 and reg3['ok'] and reg5['ok']):
         doc['判定'] = '回帰の検査に失敗＝止めた'
         json.dump(doc, open(OUT, 'w'), ensure_ascii=False, indent=1, default=str)
