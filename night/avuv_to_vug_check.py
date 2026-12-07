@@ -9,6 +9,7 @@
 ★追記（2026-12-07・VUG の結果を見た後・ユーザー「ＶＩＧにして」）: 案2＝AVUV の10を VIG へ（QQQM 50/SMH 15/MISL 15/XLV 10/VIG 10）を足した。
   ★追記2（回したら VIG の系列が 2006-05 からで窓 2000-09〜 に足りず止まった）: VIG の 2006-05 以前を代わりでつなぐ。
   候補 VDIGX（Vanguard 配当成長）と French の BIG HiOP（VIG の費用を引く）のうち、VIG との相関（2006-06〜）が高いほう（AVUV と同じ作法）。
+  つないだ VIG は etf_forward_rank の SAME_WINDOW（短い記録の本の扱い）から外す。
   判定の決まりは案と同じ（相手は今）。VIG は100年の写しが無い＝100年の物差しは測らない（None）。
 ★形・物差し・判定の決まりはこの頭に書いたとおりで、結果を見る前にこのファイルをコミットする。
 使い方: python3 night/avuv_to_vug_check.py → out/avuv_to_vug_check.json
@@ -86,10 +87,13 @@ def main():
         R.EXTRA_PROXY['FRENCH_BIG_HIOP_VIG'] = lambda: vig_c['FRENCH_BIG_HIOP_VIG']
         R.EXTRA_PROXY['VDIGX'] = lambda: vig_c['VDIGX']
         R.DATA['VIG'] = ('VIG', vbest, VIG_LAST)
+        sw0 = R.SAME_WINDOW
+        R.SAME_WINDOW = type(sw0)(c for c in sw0 if c != 'VIG')   # つないだので短い記録の扱いから外す
         with X.sec_env():
             ext = R.main(write=False)
     finally:
         R.C, R.DATA = oc, od
+        R.SAME_WINDOW = sw0
     rowsR, chainsR = ext['rows'], ext['chains']
     reg1 = {k: abs(rows['VBR'][k] - rowsR['VBR'][k]) for k in ('A1', 'A2', 'B', 'C', 'A1_gross')}
     ok1 = max(reg1.values()) <= 1e-12 and chainsR['VBR'] == chains['VBR']
