@@ -3,11 +3,11 @@
 
 ★vig20_check.py を写して形と回帰②の参照だけ替えた（VIG のつなぎ・判定の決まりは同じ）。
 
-ユーザー「NASDAQ100 40 / SMH 15 / MISL 15 / XLV 10 / VIG20は？」。NASDAQ100 の10と AVUV の10を VIG 20 へ。
+ユーザー「NASDAQ100 50 / SMH 20 / MISL 10/VIG20は？」。NASDAQ100 +5・MISL −5・AVUV と FBT の20を VIG 20 へ。
 ★avuv_to_vug_check.py を写して形だけ替えた（VIG の 2006-05 以前のつなぎ・回帰の検査・判定の決まりは同じ）。
   参考に同日の AVUV→VIG（50/15/15/10/VIG10）を並べる（判定には使わない）。VIG は100年の写しが無い＝100年の物差しは測らない。
 ★形・物差し・判定の決まりはこの頭に書いたとおりで、結果を見る前にこのファイルをコミットする。
-使い方: python3 night/vig20_check.py → out/vig20_check.json
+使い方: python3 night/vig20b_check.py → out/vig20b_check.json
 """
 import csv, datetime, json, os, subprocess, sys, time
 
