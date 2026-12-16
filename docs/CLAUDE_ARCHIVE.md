@@ -22928,3 +22928,9 @@ AIRR＝First Trust RBA American Industrial Renaissance（米国の資本財の�
 - 集中（`night/lookthrough.py --what-if`・今の MSFT・ASML の保有込み）: NVDA 9.4→7.6%・半導体の連鎖 48.7〜48.9→41.1〜41.4%。
 - 今月の注文（入金 ¥1,400,000・門そのもの・`night/shadow_seats.js --seats 10 --monthly 1400000 --then 200000`・AVUV の値段は盤に無いので $108.25〔Yahoo 2026-12-16〕を検査の中だけ out/dashboard.json に足して読んだ＝コミットしていない）: QQQM 5株（A3・B2）・SMH 2株（A1・B1）・ITA 38株（A19・B19）・FBT 6株（A3・B3）・AVUV 16株（A7・B9）・合計 約¥1,335,718・残り ¥64,200。12か月後の区分 50/14.9/15.2/9.9/10。
 - ⚠ 盤（out/dashboard.json）に AVUV の値段が入るのは main に入ったあとの market.yml から——それまで注文書は AVUV を「価格未取得」とし、その取り分は買われない（値段が入ってから注文する）。⚠ AVUV は楽天の公式の海外ETF一覧に無い＝最初に買う前に楽天で買えるか・NISA の印を確かめる（todo `xlv_nisa_check`）。採点・四関門・席・割り方の式・売却規律は不変。
+
+## 2026-12-16 配分を前の形（ETF の中 NASDAQ100 45 / SMH 25 / ITA 15 / FBT 15）へ戻した（ユーザー明示指示「前の形に戻して」）
+
+- 同日マージした 50/15/ITA15/FBT10/AVUV10（PR #351）を取り消し、12-15 の形へ戻した。`ami_names`・`ami_weights`・`castle_rule_measure.sleeve`・`nisa.rule` は 12-15 の姿（AVUV は一度も買っていないので名前ごと外した）。旧の姿は `ami_mix_superseded_2026_12_16b`。個別株0%・MSFT と ASML の別枠・XLK を NASDAQ100 に数えるのは不変。
+- 前後の数字は `out/alloc_1216_check.json` の逆向き（新しい計測なし）: 期待の年率 10.76→10.96%・年15%以上 26.1→27.8%・年5%未満 18.3→19.1%・最大下落 −66.0→−70.1%（円 −61.2→−65.9%）・100年の代用 30年の中央 1.36→1.27・過去の転がる20年で15%以上 68.9→82.4%・NVDA 7.6→9.4%（今の MSFT・ASML 込み）。
+- 今月の注文（入金 ¥1,400,000・門そのもの・`night/shadow_seats.js --seats 10 --monthly 1400000 --then 200000`・出力は scratchpad）: QQQM 2株（B2）・SMH 6株（A3・B3）・ITA 38株（A21・B17）・FBT 9株（A5・B4）・合計 約¥1,354,465・残り ¥45,500。12か月後の区分 45.5/25/15.2/14.4。採点・四関門・席・割り方の式・売却規律は不変。
