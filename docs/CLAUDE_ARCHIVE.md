@@ -22934,3 +22934,11 @@ AIRR＝First Trust RBA American Industrial Renaissance（米国の資本財の�
 - 同日マージした 50/15/ITA15/FBT10/AVUV10（PR #351）を取り消し、12-15 の形へ戻した。`ami_names`・`ami_weights`・`castle_rule_measure.sleeve`・`nisa.rule` は 12-15 の姿（AVUV は一度も買っていないので名前ごと外した）。旧の姿は `ami_mix_superseded_2026_12_16b`。個別株0%・MSFT と ASML の別枠・XLK を NASDAQ100 に数えるのは不変。
 - 前後の数字は `out/alloc_1216_check.json` の逆向き（新しい計測なし）: 期待の年率 10.76→10.96%・年15%以上 26.1→27.8%・年5%未満 18.3→19.1%・最大下落 −66.0→−70.1%（円 −61.2→−65.9%）・100年の代用 30年の中央 1.36→1.27・過去の転がる20年で15%以上 68.9→82.4%・NVDA 7.6→9.4%（今の MSFT・ASML 込み）。
 - 今月の注文（入金 ¥1,400,000・門そのもの・`night/shadow_seats.js --seats 10 --monthly 1400000 --then 200000`・出力は scratchpad）: QQQM 2株（B2）・SMH 6株（A3・B3）・ITA 38株（A21・B17）・FBT 9株（A5・B4）・合計 約¥1,354,465・残り ¥45,500。12か月後の区分 45.5/25/15.2/14.4。採点・四関門・席・割り方の式・売却規律は不変。
+
+## 2026-12-16（夜） 配分を ETF の中 NASDAQ100 40 / SMH 25 / MISL 15 / FBT 10 / AVUV 10 にした（ユーザー明示指示「40/25/ITA15/FBT10/AVUV10でマージして」→ 作業中に「MISLにして」）
+
+- 同日の比べ（night/alloc_1216b_check.py・回す前にコミット 7e24a86・結果 out/alloc_1216b_check.json）で、案 40/25/MISL15/FBT10/AVUV10 は今の main（45/25/ITA15/FBT15）に3つの枠とも「堅い価値なし〜小さい」＝決まりでは今のまま。同じ形で MISL を ITA にした参考の形は「前提しだい」で全部の数字がわずかに上（MISL は経費率が高い）。それを伝えたうえで「ITA でマージ」→ 作業中に「MISLにして」＝人の判断。
+- `ami_names` に MISL（SMH の後）と AVUV（FBT の後）・`ami_weights` の QQQM 45→40・ITA 15→0（ITA は 2026-08 に持っていたので0%の名前を残す）・MISL 15・FBT 15→10・AVUV 10・物差しの袖 `castle_rule_measure.sleeve` も同じ比・`nisa.rule` に MISL と AVUV。旧の姿は `ami_mix_superseded_2026_12_16c`。個別株0%・MSFT と ASML の別枠・XLK を NASDAQ100 に数えるのは不変。
+- 前後（USD・崩れあり）: 期待の年率 10.96→11.01%・年15%以上 27.8% 同じ・年5%未満 19.1→18.3%・最悪の世界 7.84→7.94%・ぶれ 21.4→21.1・最大下落 −70.1→−65.9%（円 −65.9→−61.1%）・100年の代用 30年の中央 1.27→1.405（最悪 1.036→1.143）・過去の転がる20年で15%以上 82.4→73.0%・本物の記録（2019-10〜）24.04→23.86%。
+- 今月の注文（入金 ¥1,400,000・門そのもの・`night/shadow_seats.js --seats 10 --monthly 1400000 --then 200000`・MISL の値段は盤に無いので $41.18〔Yahoo 2026-12-16〕を検査の中だけ out/dashboard.json に足して読んだ＝コミットしていない）: SMH 6株（A3・B3）・MISL 62株（A30・B32）・FBT 6株（A3・B3）・AVUV 15株（A8・B7）・QQQM ¥0（目標40%に対し81.5%）・合計 約¥1,376,765・残り ¥23,200。12か月後の区分 40.3/24.9/15/9.9/10。
+- ⚠ 盤に MISL の値段が入るのは main に入ったあとの market.yml から。⚠ AVUV は楽天の公式の海外ETF一覧に無い・MISL と AVUV の NISA の印は最初に買う前に確かめる（todo `xlv_nisa_check`）。採点・四関門・席・割り方の式・売却規律は不変。
