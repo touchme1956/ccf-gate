@@ -628,7 +628,7 @@ html[data-theme="light"] #scorer .f b,html[data-theme="light"] #scorer .flag b{c
 
 </style>
 <!-- v9.9.189 投資アプリ風の皮（表示だけ・判定に不使用）。この1行を消せば元の和紙の門に戻る -->
-<link rel="stylesheet" href="skin.css?v=20261012-1">
+<link rel="stylesheet" href="skin.css?v=20261221-1">
 <!-- v9.9.131: 人の決定(state.json)の読み書き。**両ページが同じ実装を読む**（写すと必ず割れる・v9.9.65）。
      本体より前に読むのは localStorage.setItem の包み(dirty検出)を先に効かせるため -->
 <style>/* ETF版（data-site=etf）だけに効く。門の通常の姿には何も効かない */
@@ -6097,6 +6097,12 @@ function ccfPfcBadge(n){
   return `<svg class="pfc-b ${k}" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8"/><path d="${d}"/></svg>`;
 }
 // 円グラフの札の折り返し（全角=1・半角=0.56 の概算幅・最大 maxLines 行・溢れたら末尾を…）
+// 円グラフの凡例（2026-12-21 ユーザー「構成比率を全て見れるように変更して」）: 円の中の札は狭い円には付かないので、
+//   円の下に全部の円を同じ色・同じ並びで「名前 割合%」と並べる。表示だけ（割合の計算は呼び手のまま）。
+function ccfRingLegend(items,cls){
+  if(!items||!items.length)return '';
+  return `<div class="${cls}" aria-label="構成比率">`+items.map(it=>`<span class="pfc-lgi"><span class="pfc-lgd" style="--pfc-c:${it.color}"></span><span class="pfc-lgn">${ccfPfcEsc(it.label)}</span><span class="pfc-lgp">${it.pct}</span></span>`).join('')+`</div>`;
+}
 function ccfPfcWrap(s,fs,maxW,maxLines){
   const ch=Array.from(String(s||'')), w=c=>(c.charCodeAt(0)>0x2e7f?1:0.56)*fs;
   const L=[]; let cur='', cw=0, i=0;
@@ -6145,7 +6151,8 @@ function ccfPfcHTML(D){
     segs+=`<circle cx="120" cy="120" r="${R}" fill="none" stroke="${r.color}" stroke-width="40" stroke-dasharray="${vis.toFixed(2)} ${(C-vis).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 120 120)"><title>${ccfPfcEsc(r.label)} ${r.share.toFixed(1)}%</title></circle>`;
     const lines=ccfPfcWrap(r.label,11,58,2);
     const lw=Math.max.apply(null,lines.map(s=>Array.from(s).reduce((a,c)=>a+(c.charCodeAt(0)>0x2e7f?11:6.2),0)));
-    if(len>=Math.max(38,lw*.85)){                                  // 狭い円には札を付けない（重なって読めない）
+    if(len>=Math.max(38,lw*.85)){                                  // 狭い円には札を付けない（重なって読めない）→ 全部の割合は円の下の凡例
+      lines.push(r.share.toFixed(1)+'%');
       const th=2*Math.PI*(acc+len/2)/C, x=120+R*Math.sin(th), y=120-R*Math.cos(th), y0=y-(lines.length-1)*6.5;
       labs+=`<text class="pfc-lb" x="${x.toFixed(1)}" y="${y0.toFixed(1)}" text-anchor="middle" dominant-baseline="central">`
         +lines.map((s,i)=>`<tspan x="${x.toFixed(1)}" dy="${i?13:0}">${ccfPfcEsc(s)}</tspan>`).join('')+`</text>`;
@@ -6198,6 +6205,7 @@ function ccfPfcHTML(D){
         <div class="pfc-c3 ${D.dayP!=null?cls(D.dayJ):'fl'}">前日比</div><div class="pfc-c4 ${D.dayP!=null?cls(D.dayJ):'fl'}">${dayTxt}</div></div>
       <button class="pfc-share" type="button" onclick="ccfPfcShare()" aria-label="割合をシェア"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5 15.4 17.5M15.4 6.5 8.6 10.5"/></svg>シェア</button>
     </div>
+    ${ccfRingLegend(byVal.map(r=>({color:r.color,label:r.label,pct:r.share.toFixed(1)+'%'})),'pfc-lg')}
     <div class="pfc-st">
       <div class="pfc-sc ${D.ytd?cls(D.ytd.amt):'fl'}"><div class="k">年初来比</div><div class="v">${ytdAmt}</div><div class="p">${ytdPct}</div></div>
       <div class="pfc-sc ${D.plAll!=null?cls(D.plAll):'fl'}"><div class="k">評価損益</div><div class="v">${plAmt}</div><div class="p">${plPct}</div></div>
@@ -6357,7 +6365,8 @@ function ccfPftHTML(M){
     segs+=`<circle cx="120" cy="120" r="${R}" fill="none" stroke="${r.color}" stroke-width="40" stroke-dasharray="${vis.toFixed(2)} ${(C-vis).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 120 120)"><title>${esc(r.nm)} 目標${f(r.tw)}%</title></circle>`;
     const lines=ccfPfcWrap(r.label,11,58,2);
     const lw=Math.max.apply(null,lines.map(s=>Array.from(s).reduce((a,c)=>a+(c.charCodeAt(0)>0x2e7f?11:6.2),0)));
-    if(len>=Math.max(38,lw*.85)){                                  // 狭い円には札を付けない（今のカードと同じ線）
+    if(len>=Math.max(38,lw*.85)){                                  // 狭い円には札を付けない（今のカードと同じ線）→ 全部の割合は円の下の凡例
+      lines.push(f(r.tw/sumT*100)+'%');
       const th=2*Math.PI*(acc+len/2)/C, x=120+R*Math.sin(th), y=120-R*Math.cos(th), y0=y-(lines.length-1)*6.5;
       labs+=`<text class="pft-lb" x="${x.toFixed(1)}" y="${y0.toFixed(1)}" text-anchor="middle" dominant-baseline="central">`
         +lines.map((s,i)=>`<tspan x="${x.toFixed(1)}" dy="${i?13:0}">${esc(s)}</tspan>`).join('')+`</text>`;
@@ -6392,6 +6401,7 @@ function ccfPftHTML(M){
       <svg class="pft-ring" viewBox="0 0 240 240" role="img" aria-label="目標の割合の円グラフ">${segs}${labs}</svg>
       <div class="pft-c"><div class="pft-c1">目標</div><div class="pft-c2">${g(M.etfT)} : ${g(M.castleT)}</div><div class="pft-c3">ETF・投資信託 : 個別株</div></div>
     </div>
+    ${ccfRingLegend(all.map(r=>({color:r.color,label:r.label,pct:f(r.tw/sumT*100)+'%'})),'pfc-lg pft-lg')}
     <div class="pft-ls">${list}</div>
     <div class="pft-note">${warn.length?`<span class="pft-warn">⚠ ${warn.join('<br>⚠ ')}</span><br>`:''}目標との差は<b>新しい入金で埋める</b>（売らない）。<span class="up">あと</span>＝目標に足りない分（今月の入金はこちらへ回る）・多い＝目標を超えている分（入金が薄めるのを待つ）・引き継ぎ＝席から外れても売らずに持ち続ける個別株（区分に数え、新しいお金は回らない）。${M.castle.concat(M.castleExtra).some(x=>x.cin)?'「○○ に数える」＝保有をその ETF の区分に数える個別株（売らない・個別株の比率には入らない）。':''}${(M.outNm&&M.outNm.length)?`<span class="pft-outnote">別枠＝比率の計算に入れない保有（${esc(M.outNm.join('・'))}・総資産の${(+M.outW||0).toFixed(1)}%）。ETF・個別株の「今」は別枠を除いた合計に対する%（売らない・新しいお金は回らない）。</span>`:''}今月いくら買うかは 🛒買付順位の注文書。${M.live?'':'今の比率は保有（🏦保有の台帳・portfolio.json の写し）が読めないので出していない。'}色は上のポートフォリオと同じ保有には同じ色。</div>
   </section>`;
