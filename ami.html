@@ -518,9 +518,9 @@ function homeRender(){
  let erw=0,ers=0,erMiss=[];tgt.forEach(([t,v])=>{if(t==='個別株')return;const e=erOf(t);if(e==null){erMiss.push(t);return;}erw+=e*v;ers+=v;});
  const er=ers?erw/ers:null;
  /* ルックスルー（目標の ETF 側）。iFreeNEXT は QQQM の中身で代える */
- const E=(DATA.E&&DATA.E.etfs)||{},look={};let lcov=0,lmiss=[];const etfSum=tgt.filter(e=>e[0]!=='個別株').reduce((a,b)=>a+b[1],0);
+ const E=(DATA.E&&DATA.E.etfs)||{},look={},lby={};let lcov=0,lmiss=[];const etfSum=tgt.filter(e=>e[0]!=='個別株').reduce((a,b)=>a+b[1],0);
  tgt.forEach(([t,v])=>{if(t==='個別株')return;const p=E[t]||(t==='IFREE-NDX'?E.QQQM:null);if(!p){lmiss.push(t);return;}
-  p.h.forEach(([s,hw])=>{look[s]=(look[s]||0)+v/etfSum*hw*100;lcov+=v/etfSum*hw*100;});});
+  p.h.forEach(([s,hw])=>{const x=v/etfSum*hw*100;look[s]=(look[s]||0)+x;lcov+=x;(lby[s]=lby[s]||[]).push([t==='IFREE-NDX'?'NASDAQ100':t,x]);});});
  const lrows=Object.entries(look).sort((a,b)=>b[1]-a[1]).slice(0,12);
  const SEMI=new Set(['NVDA','TSM','AVGO','AMD','MU','ASML','AMAT','TXN','KLAC','LRCX','INTC','ADI','QCOM','MRVL','CDNS','SNPS','MPWR','TER','NXPI','STM','ARM','MCHP','ON','SNDK','WDC','STX']);
  const semi=Object.entries(look).filter(e=>SEMI.has(e[0])).reduce((a,b)=>a+b[1],0);
@@ -546,7 +546,8 @@ function homeRender(){
  <p class="small mute">${outL.length?`別枠（比率の計算に入れない・target.ratio_outside）: ${esc(outL.join('・'))}＝総資産の ${(totAll>0?outV/totAll*100:0).toFixed(1)}%（売らない・新しいお金は回らない）。「今」は別枠を除いた合計に対する%（門と同じ数え方）。`:'個別株の保有は門と同じく区分に数える（target.ami_same_bucket に名前のある本はその ETF の区分・無ければ個別株）。'}棒の黒い線が目標。</p></div>
  <div class="card"><h3>中身まで分解すると（目標の形・ETF 側）</h3>
   <p class="small mute">ETFの上位の掲載分を目標の比で足した（out/etf_profiles.json・iFreeNEXT は QQQM の中身で代用）。${lmiss.length?'中身の無い本: '+esc(lmiss.join('・'))+'＝数えていない。':''}</p>
-  <div id="lookChart"></div></div>
+  <div id="lookChart"></div>
+  ${amiHoldTable(Object.entries(look).sort((a,b)=>b[1]-a[1]).map(([s,w])=>({t:s,w,by:lby[s].sort((a,b)=>b[1]-a[1]).map(([e,x])=>e+' '+x.toFixed(2)+'%').join('・')})),'ETF 側の中身の全部',true)}</div>
  <div class="card"><h3>次にすること</h3>
   <div class="note i">🛒 今月の注文（株数・円・口座 A/B）は <a href="etf.html">ETF版の🛒買付順位</a>（計算は門と同じ）。🧪 で今の形と前の形を同じ期間で比べられる。</div></div>`;
  box.innerHTML=h;
@@ -717,6 +718,16 @@ function encInit(){const E=(DATA.E&&DATA.E.etfs)||{},A=(DATA.S&&DATA.S.assets)||
  keys.sort((a,b)=>(own(b)-own(a))||a.localeCompare(b));
  $('#encSel').innerHTML=keys.map(k=>`<option value="${esc(k)}">${own(k)?'★ ':''}${esc(k)} — ${esc((E[k]&&E[k].nm)||(A[k]&&A[k].nm)||'')}</option>`).join('');
  amiEnc(keys[0]);}
+/* ETF の中身を全部（2026-12-22 ユーザー「ETFの個別銘柄を全て見れるようにして欲しい」）。表示だけ。
+   rows=[{t,w(%),by?}]。検索欄で絞れる・累計％つき。中身は out/etf_profiles.json の掲載分（掲載計が100%に届かない分は現金・先物など）。 */
+function amiHoldTable(rows,title,withBy){
+ if(!rows||!rows.length)return '';
+ const id='ht'+Math.random().toString(36).slice(2,8);let cum=0;
+ const tr=rows.map((r,i)=>{cum+=r.w;return `<tr data-q="${esc((r.t+' '+(r.by||'')).toLowerCase())}"><td>${i+1}</td><td style="text-align:left"><b>${esc(r.t)}</b>${withBy&&r.by?`<div class="small mute" style="white-space:normal;font-weight:400">${esc(r.by)}</div>`:''}</td><td>${r.w.toFixed(2)}%</td><td class="mute">${cum.toFixed(1)}%</td></tr>`;}).join('');
+ return `<details class="hold-all" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">${title}（${rows.length}銘柄・掲載計 ${cum.toFixed(1)}%）</summary>
+  <input type="search" placeholder="ティッカーで絞る（例 NVDA）" oninput="const q=this.value.trim().toLowerCase();document.querySelectorAll('#${id} tbody tr').forEach(r=>r.style.display=!q||r.dataset.q.includes(q)?'':'none')" style="margin:8px 0;padding:6px 10px;width:100%;max-width:320px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)">
+  <div class="scroll" style="max-height:480px;overflow:auto"><table id="${id}"><thead><tr><th>#</th><th style="text-align:left">銘柄${withBy?'（下はどの本から）':''}</th><th>比率</th><th>累計</th></tr></thead><tbody>${tr}</tbody></table></div></details>`;
+}
 function amiEnc(k){const box=$('#encBox');$('#encSel').value=k;const E=(DATA.E&&DATA.E.etfs)||{},e=E[k],a=DATA.S&&DATA.S.assets[k];
  let h='';
  if(e){const age=e.inc?((Date.now()-new Date(e.inc))/3.156e10):null,aumOku=e.aum?e.aum*157/1e8:null;
@@ -732,7 +743,8 @@ function amiEnc(k){const box=$('#encBox');$('#encSel').value=k;const E=(DATA.E&&
    </div>
    <div>${kills.map(([t,ok])=>`<span class="pill ${ok==null?'w':ok?'ok':'ng'}" style="margin:2px 4px 2px 0">${ok==null?'?':ok?'✓':'✕'} ${t}</span>`).join('')}</div>
    <p class="small mute" style="margin-top:6px">論外線（📏）をそのまま当てた。順位や点数は作らない（v1 の採点の廃止）。中身の日付 ${esc(e.asof||DATA.E.asof||'')}。</p>
-   <div class="grid2"><div><h3 style="margin-top:8px">上位の保有</h3><div id="encH"></div></div><div><h3 style="margin-top:8px">業種</h3><div id="encS"></div></div></div></div>`;}
+   <div class="grid2"><div><h3 style="margin-top:8px">上位の保有</h3><div id="encH"></div></div><div><h3 style="margin-top:8px">業種</h3><div id="encS"></div></div></div>
+   ${amiHoldTable(e.h.slice().sort((a,b)=>b[1]-a[1]).map(([t,w])=>({t,w:w*100})),esc(k)+' の中身の全部',false)}</div>`;}
  if(a){h+=`<div class="card"><h3>値動きの記録（${esc(a.nm)}）</h3><p class="small mute">${fYM(realStart(k))}〜${fYM(a.end)} が実物${a.proxy?`・それより前（${fYM(a.start)}〜${fYM(a.proxy.until)}）は代理 ${esc(a.proxy.t)}＝${esc(a.proxy.nm)}`:''}${a.repair?`・壊れていた終値を直した月（${esc(repSegs(a.repair))}）`:''}。ドル建て・配当込み。</p><div id="encT"></div>
   <h3 style="margin-top:10px">暦年（S&amp;P500 と）</h3>${legend([{label:k,color:colOf(k)==cssv('--sx')?cssv('--s1'):colOf(k)},{label:'S&P500',color:cssv('--s6')}])}<div id="encY"></div>
   <button class="btn" style="margin-top:8px" onclick="SIM.w={'${k}':100};amiShow(2,document.querySelectorAll('#tabs button')[1]);simSyncInputs();amiSimRun()">🧪 この本だけで試す</button></div>`;}
