@@ -2,7 +2,7 @@
 ユーザー「テーマETFを探すのではなく別のETFを探す」（前の問い「テーマETFを1つに絞る形にしたい」「他に候補がないかも検討して」）。
 テーマは theme1/theme1b で期待の年率を保てた唯一の本 SMH を残す（MISL・FBT を外す）。
 形＝NASDAQ100（QQQM）＋SMH＋AVUV＋X。X は楽天で買えるテーマでない本（市場全体・米国外・型・配当）:
-  VOO・VT・VEA・VWO・EPI・TOPIX・VTV・VUG・IJR・VBR・MOAT・VIG・VYM・RSP・DEM・PXF・EWY（金・国債は方針で外す）
+  VOO・VT・VEA・VWO・EPI（EPI_LONG＝長い代理の行）・TOPIX・VTV・VUG・IJR・VBR・MOAT・VIG（VDIGX でつなぐ）・DEM・PXF・EWY（金・国債は方針で外す）〔VYM・RSP は記録が物差しの期間（2000-09〜）に届かず、結果を見る前に外した〕
   SMH 20/25・AVUV 10/15・X 5/10/15/20/25・NASDAQ100 は残り（≥40）。
 選び方（回す前に固定）: 守りの線＝最大下落（USD・崩れあり）が今の main より3pt 以上深くない（≥ −69.0%）。
   ①X ごとの最良＝線を通る形のうち期待の年率（π加重の平均）が最大（同点は年15%以上の確率が高いほう）
@@ -95,7 +95,7 @@ def main():
     for c in ('AVUV', 'VIG'):
         rows[c], chains[c] = dict(rowsR[c]), dict(chainsR[c])
 
-    THEMES = ['VOO', 'VT', 'VEA', 'VWO', 'EPI', 'TOPIX', 'VTV', 'VUG', 'IJR', 'VBR', 'MOAT', 'VIG', 'VYM', 'RSP', 'DEM', 'PXF', 'EWY', 'なし']
+    THEMES = ['VOO', 'VT', 'VEA', 'VWO', 'EPI_LONG', 'TOPIX', 'VTV', 'VUG', 'IJR', 'VBR', 'MOAT', 'VIG', 'DEM', 'PXF', 'EWY', 'なし']
     G = {}
     for th in THEMES:
         for sw in (20, 25):
