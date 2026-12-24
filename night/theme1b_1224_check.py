@@ -1,8 +1,8 @@
 """night/theme1b_1224_check.py — テーマETFを1本に絞る形の候補を広げる（2026-12-24・参考・比べだけ）
 ユーザー「他に候補がないかも検討して」（前の問い「テーマETFを1つに絞る形にしたい」）。
-形＝NASDAQ100（QQQM）＋テーマ1本 T＋AVUV。T は楽天で買える業種・テーマの15本
-  SMH・FBT・MISL・ITA・SHLD・GRID・XLV・XLK・XLE・XLI・XLU・XLP・XLF・XLY・VNQ（金・国債は方針で外す・国・型の本は外す）
-  T 15/20/25/30・AVUV 10/15/20・NASDAQ100 は残り（≥40）＝15×4×3＝180通り。
+形＝NASDAQ100（QQQM）＋テーマ1本 T＋AVUV。T は楽天で買える業種・テーマの14本
+  SMH・FBT・MISL・ITA・SHLD・XLV・XLK・XLE・XLI・XLU・XLP・XLF・XLY・VNQ（金・国債は方針で外す・国・型の本は外す）
+  T 15/20/25/30・AVUV 10/15/20・NASDAQ100 は残り（≥40）＝14×4×3＝168通り。〔GRID は記録が 2009-12 からで物差しの期間に届かず、結果を見る前に外した（前の gridnasa_check で単独に測ってある）〕
 選び方（回す前に固定）: 守りの線＝最大下落（USD・崩れあり）が今の main より3pt 以上深くない（≥ −69.0%）。
   ①テーマごとの最良＝線を通る形のうち期待の年率（π加重の平均）が最大（同点は年15%以上の確率が高いほう）
   ②全体の答え＝①の中で期待の年率が最大。①の形だけ感度5本・3つの枠で今の main と判定する。
@@ -96,7 +96,7 @@ def main():
     for c in ('AVUV', 'VIG'):
         rows[c], chains[c] = dict(rowsR[c]), dict(chainsR[c])
 
-    THEMES = ['SMH', 'FBT', 'MISL', 'ITA', 'SHLD', 'GRID', 'XLV', 'XLK', 'XLE', 'XLI', 'XLU', 'XLP', 'XLF', 'XLY', 'VNQ']
+    THEMES = ['SMH', 'FBT', 'MISL', 'ITA', 'SHLD', 'XLV', 'XLK', 'XLE', 'XLI', 'XLU', 'XLP', 'XLF', 'XLY', 'VNQ']
     G = {}
     for th in THEMES:
         for tw in (15, 20, 25, 30):
