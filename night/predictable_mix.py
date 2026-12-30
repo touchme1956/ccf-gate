@@ -169,7 +169,7 @@ def main():
 
     def stats(names, ms, ch):
         X_ = np.array([[ch[c][m] for m in ms] for c in names])
-        S = np.cov(X_) * 12
+        S = np.atleast_2d(np.cov(X_)) * 12
         cost = np.array([rows[c]['er_vehicle'] + (rows[c].get('tax_drag') or 0.0) for c in names])
         return S, cost
 
