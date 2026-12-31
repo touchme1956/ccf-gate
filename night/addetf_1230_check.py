@@ -97,7 +97,9 @@ def main():
     import ndx_swap_check as N
     t0 = time.time()
     M, R, U, rows, chains = build_all()
-    cands = sorted(c for c in rows if c not in B and c not in EXCL and c in chains)
+    full = R.months(200009, 202609)
+    cands = sorted(c for c in rows if c not in B and c not in EXCL and c in chains and all(m in chains[c] for m in full))
+    short = sorted(c for c in rows if c not in B and c not in EXCL and c in chains and c not in cands)
     F = {'B': dict(B)}
     for c in cands:
         for src_ in B:
@@ -129,7 +131,7 @@ def main():
         if len(best) == 8:
             break
     show = lambda r: {k: (round(r[k], 2) if isinstance(r[k], float) else r[k]) for k in ('π加重の平均の年率', 'P15π', 'P5π（5%未満）', '最大下落', '過去の転がる20年で15%以上')}
-    res = dict(候補=cands, 形の数=len(F), B=show(b), 候補に残った数=len(keep),
+    res = dict(候補=cands, 記録が足りず外した=short, 形の数=len(F), B=show(b), 候補に残った数=len(keep),
                候補ごとの最良={c: None for c in cands})
     for c in cands:
         nms = [nm for nm in F if nm.startswith(c) and nm.split('（')[0].rstrip('0123456789') == c]
