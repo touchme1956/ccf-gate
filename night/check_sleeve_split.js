@@ -133,7 +133,9 @@ const srv = http.createServer((q, r) => {
   //   「今どちらが選ばれているか」は portfolio.json から読んで**報告するだけ**にする。
   //   ⚠初版は既定を 'target' と書き写していたので、2026-09-22 に正本を 'gap' へ戻した瞬間に
   //     4件が落ちた——コードは正しいのに検査だけが古い値で鳴る、この台帳が繰り返し踏んだ型。
-  const withMode = (m) => { const o = JSON.parse(JSON.stringify(base)); o.target.sleeve_split_mode = m; return o; };
+  // ★2027-01-01: 正本は自動の積立を入金額から引かない（target.auto_separate_deposit＝true・比率にだけ数える）。
+  //   ⑭⑮ は引く形（旧）を見る検査なので、withMode は既定で引く形にし、新しい形は ㉕ で見る
+  const withMode = (m, sep) => { const o = JSON.parse(JSON.stringify(base)); o.target.sleeve_split_mode = m; o.target.auto_separate_deposit = !!sep; return o; };
   // ★2026-11-02: 正本は持っている個別株（MSFT・ASML）を2社とも ETF の区分に数える（ami_same_bucket・v9.9.221〜222）＝今の袖は 城0% / 網100% で
   //   どちらも目標どおり（不足が無い＝門は 'full'＝目標比で割る・正しい挙動）。①②⑥ と cat の倒れ方は「城が目標を超えている月」の割り方を見る検査なので、
   //   個別株（state.json の castle の行）を ETF の区分に数えない形（11-02 より前の数え方）で見る
@@ -476,11 +478,12 @@ const srv = http.createServer((q, r) => {
     const t0 = { ami_funds: { 'RPLUS-NDX': { name: 'x' } }, ideco: { members: [{ who: 'A', jpy: 20000 }, { who: 'B', jpy: 20000 }, { who: 'C', jpy: 0 }], fund: 'RPLUS-NDX', bucket: 'IFREE-NDX', start: '2000-01' } };
     const cPast = ccfIdecoCfg(t0), cFut = ccfIdecoCfg(Object.assign({}, t0, { ideco: Object.assign({}, t0.ideco, { start: '2999-12' }) })),
           cBad = ccfIdecoCfg(Object.assign({}, t0, { ideco: Object.assign({}, t0.ideco, { start: '2027/01' }) }));
-    const keep = window.__ccfIdeco; localStorage.setItem('pf:monthly_total', '180000');
+    const keep = window.__ccfIdeco, keepS = window.__ccfAutoSep; window.__ccfAutoSep = false; localStorage.setItem('pf:monthly_total', '180000');
     window.__ccfIdeco = cPast; const oa1 = ccfOrderAmt(), ia1 = ccfIdecoAmt();
     window.__ccfIdeco = cFut; const oa2 = ccfOrderAmt(), ia2 = ccfIdecoAmt();
-    window.__ccfIdeco = keep;
-    return { TOT, P, T, Bp, B0, Ball, Bx, Bb, Pp, cPast, cFut, cBad, oa1, ia1, oa2, ia2 };
+    window.__ccfAutoSep = true; const oaS = ccfOrderAmt(); window.__ccfIdeco = cPast; const oaS1 = ccfOrderAmt();
+    window.__ccfIdeco = keep; window.__ccfAutoSep = keepS;
+    return { TOT, P, T, Bp, B0, Ball, Bx, Bb, Pp, cPast, cFut, cBad, oa1, ia1, oa2, ia2, oaS, oaS1 };
   });
   const keys14 = ['n:IFREE-NDX', 'n:XLK', 'n:SMH', 'c'];
   const baseP = q14.TOT + q14.P + q14.T;
@@ -501,6 +504,8 @@ const srv = http.createServer((q, r) => {
      '   設定: 開始月を過ぎたら有効（掛金0の名義は外す・合計 ¥' + (q14.cPast && q14.cPast.jpy) + '）・開始月の前／形の違う開始月は無効');
   ok(q14.oa1 === 140000 && q14.ia1 === 40000 && q14.oa2 === 180000 && q14.ia2 === 0,
      '   注文書が配る額: 有効なら 18万−4万＝¥' + q14.oa1.toLocaleString() + '・開始月の前は ¥' + q14.oa2.toLocaleString());
+  ok(q14.oaS === 180000 && q14.oaS1 === 180000,
+     '   ㉕ 自動の積立を入金額とは別にする設定（auto_separate_deposit）: iDeCo が有効でも注文書が配るのは入金額そのまま ¥' + q14.oaS1.toLocaleString());
   // 実データ（state.json＋全パック）: 開始月を過ぎた設定なら注文書は入金額−iDeCo を配り iDeCo の行を出す／開始月の前なら全額
   const withIdeco = (st) => { const o = withMode('cat'); if (o.target.ideco) o.target.ideco.start = st; return o; };
   if (!base.target || !base.target.ideco) ok(true, '   ⑭ 実データ: portfolio.json に target.ideco が無い（飛ばす）');
@@ -550,7 +555,7 @@ const srv = http.createServer((q, r) => {
       partsOld: ccfPreParts({ pre: A }), partsNone: ccfPreParts({ pre: 0 }) };
     const kPast = ccfKodomoCfg(t0), kFut = ccfKodomoCfg(Object.assign({}, t0, { kodomo_nisa: Object.assign({}, t0.kodomo_nisa, { start: '2999-12' }) })),
           kBad = ccfKodomoCfg(Object.assign({}, t0, { kodomo_nisa: Object.assign({}, t0.kodomo_nisa, { start: '2027/01' }) })), kNone = ccfKodomoCfg({});
-    const keepI = window.__ccfIdeco, keepK = window.__ccfKodomo, keepN = window.__ccfNisa;
+    const keepI = window.__ccfIdeco, keepK = window.__ccfKodomo, keepN = window.__ccfNisa, keepS = window.__ccfAutoSep; window.__ccfAutoSep = false;
     localStorage.setItem('pf:monthly_total', '200000');
     window.__ccfIdeco = ccfIdecoCfg(t0); window.__ccfKodomo = kPast;
     const both = { oa: ccfOrderAmt(), auto: ccfAutoAmt(), ka: ccfKodomoAmt(), ia: ccfIdecoAmt() };
@@ -1354,6 +1359,29 @@ const srv = http.createServer((q, r) => {
     } else ok(true, '   （正本に target.ratio_outside が無いので ㉕ の実データの部分は飛ばす）');
   }
   await pg.evaluate(() => localStorage.removeItem('pf:monthly_total'));
+  // ㉕ 実データ（2027-01-01 ユーザー明示指示「子供NISAとIDECOは…別にして」→「比率のみいれるに変更して」）:
+  //   auto_separate_deposit＝true なら、入金額を全部注文書で配り、iDeCo・こどもNISA は区分の比率にだけ数える
+  if (base.target && base.target.ideco && base.target.kodomo_nisa) {
+    const sepO = withMode('cat', true); sepO.target.ideco.start = '2000-01'; sepO.target.kodomo_nisa.start = '2000-01'; if (sepO.target.nisa) sepO.target.nisa.monthly_from = '2000-01';
+    OVER = sepO;
+    await pg.goto('http://localhost:' + PORT + '/index.html'); await pg.waitForTimeout(600);
+    await pg.evaluate(stt => { localStorage.clear(); for (const k in stt.data) localStorage.setItem(k, stt.data[k]);
+      localStorage.setItem('ccf:stateSavedAt', stt.savedAt); }, ST);
+    await pg.reload(); await pg.waitForTimeout(1500);
+    await pg.evaluate(() => ccfImportAllPacks()); await pg.waitForTimeout(1800);
+    await pg.evaluate(() => { localStorage.setItem('pf:monthly_total', '500000'); showPage(5); }); await pg.waitForTimeout(3200);
+    const rs = await pg.evaluate(() => {
+      const box = [...document.querySelectorAll('#pg5 div')].find(d => /📋 今月の注文書/.test(d.innerText) && /合計 約/.test(d.innerText) && d.innerText.length < 8000);
+      const t = box ? box.innerText : '', m = t.match(/合計 約¥([\d,]+)/), rr = t.match(/残り¥([\d,]+)/);
+      const C = window.__ccfCat || null, pl = C ? ccfPreList(C.pre) : [];
+      return { tot: m ? +m[1].replace(/,/g, '') : null, rest: rr ? +rr[1].replace(/,/g, '') : 0, pre: pl.reduce((a, x) => a + (+x.jpy), 0),
+        oa: ccfOrderAmt(), note: [...document.querySelectorAll('#pg5 .auto-note')].map(e => e.innerText).join(' ／ ') };
+    });
+    const IAs = (base.target.ideco.members || []).reduce((a, x) => a + (+x.jpy || 0), 0), KAs = base.target.kodomo_nisa.bucket ? (base.target.kodomo_nisa.members || []).reduce((a, x) => a + (+x.jpy || 0), 0) : 0;
+    ok(rs.oa === 500000 && rs.tot != null && rs.tot + rs.rest <= 500000 && rs.tot + rs.rest >= 500000 - 300 && rs.pre === IAs + KAs && /入金額とは別/.test(rs.note),
+       '㉕ 実データ・入金額とは別: 入金 ¥500,000 → 注文書の合計 ¥' + (rs.tot || 0).toLocaleString() + '（入金額から引かない）・区分に数えた分 ¥' + rs.pre.toLocaleString() + '（iDeCo＋こどもNISA）・案内「入金額とは別」');
+    OVER = null;
+  }
   await b.close(); srv.close();
   console.log(ng ? '\n✗ ' + ng + '件 失敗' : '\n✓ 全項目 通過');
   process.exit(ng ? 1 : 0);
