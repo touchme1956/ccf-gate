@@ -142,7 +142,7 @@ const srv = http.createServer((q, r) => {
       // ★自動の積立（iDeCo v9.9.202・こどもNISA v9.9.203）: 注文書が配るのは 入金額 − 自動の積立の合計（門の ccfOrderAmt と同じ）。
       //   catIn.pre＝区分に数えた分（門の ccfPreList・区分ごと・2026-10-08「比率に数えて」からこどもNISA も）は毎月その区分の保有と総資産に足す。
       //   区分に数えない分（こどもNISA の bucket が空など）は注文書で配らないだけで、どの区分にも総資産にも足さない
-      const AUTO = (typeof window.ccfAutoAmt === 'function') ? (+window.ccfAutoAmt() || 0)
+      const AUTO = (typeof window.ccfAutoDeduct === 'function') ? (+window.ccfAutoDeduct() || 0) : (typeof window.ccfAutoAmt === 'function') ? (+window.ccfAutoAmt() || 0)
         : ((typeof window.ccfIdecoAmt === 'function') ? (+window.ccfIdecoAmt() || 0) : 0);
       const PL = (CI && HC) ? window.ccfPreList(CI.pre).filter(x => HC[x.g] != null) : [];
       const PRE = PL.reduce((a, x) => a + (+x.jpy), 0);

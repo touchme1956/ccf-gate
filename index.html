@@ -3743,7 +3743,12 @@ function ccfAutoBucketNm(X){ const CI=(typeof window!=='undefined'&&window.__ccf
   return (CI&&CI[g])?ccfCatLabel(CI,g,{plain:true}):String((X&&X.bucket)||''); }
 // 自動の積立（iDeCo＋こどもNISA）の合計＝注文書が配らない分
 function ccfAutoAmt(){ return ccfIdecoAmt()+ccfKodomoAmt(); }
-function ccfOrderAmt(){ return Math.max(0, ccfTotalAmt()-ccfAutoAmt()); }
+/* ★2027-01-01 ユーザー明示指示「子供NISAとIDECOは含めるときと含めないときがあるので別にして」→「比率のみいれるに変更して」:
+   portfolio.json の target.auto_separate_deposit が true なら、自動の積立（iDeCo・こどもNISA）を**入金額から引かない**
+   （入金額＝注文書で配る NISA の額）。区分の比率には従来どおり数える（ccfCatBudget の pre）。false・無しなら旧の形（入金額から引く）。 */
+function ccfAutoSep(){ return !!((typeof window!=='undefined')&&window.__ccfAutoSep); }
+function ccfAutoDeduct(){ return ccfAutoSep()?0:ccfAutoAmt(); }
+function ccfOrderAmt(){ return Math.max(0, ccfTotalAmt()-ccfAutoDeduct()); }
 /* NISA の月の計画（v9.9.203・同じ指示の「NISA月14万で積立」）: portfolio.json の target.nisa・monthly_from（YYYY-MM）。
    表示だけ——注文書が配る額（入金額 − 自動の積立）が計画より少ない月に知らせる（入金額を前の額のまま変え忘れたとき）。
    多い月（戻った税金を足した月など）は知らせない。renderPlan が置く window.__ccfNisa（target.nisa）を読む。
@@ -3756,13 +3761,14 @@ function ccfNisaPlan(){
   if(!(tot>0)&&!(j>0))return null;
   const from=/^\d{4}-\d{2}$/.test(String((N&&N.monthly_from)||''))?String(N.monthly_from):'';
   const active=!from||ccfTradeToday().slice(0,7)>=from;
-  if(tot>0)return {mode:'total', total:tot, jpy:Math.max(0,tot-ccfAutoAmt()), from, active};
+  if(tot>0)return {mode:'total', total:tot, jpy:Math.max(0,tot-ccfAutoAmt()), from, active, sep:ccfAutoSep()};
   return {mode:'nisa', jpy:j, from, active};
 }
 // m の月（YYYY-MM）の入金額の計画と、その内訳（注文書で配る NISA・その月までに始まる自動の積立）
 function ccfNisaPlanAt(NP,its,m){
   const au=(its||[]).filter(o=>o&&o.X&&o.X.start&&o.X.start<=m), A=au.reduce((a,o)=>a+o.X.jpy,0);
-  return NP.mode==='total'?{dep:NP.total, nisa:Math.max(0,NP.total-A), au}:{dep:NP.jpy+A, nisa:NP.jpy, au};
+  const sep=ccfAutoSep();
+  return NP.mode==='total'?{dep:sep?Math.max(0,NP.total-A):NP.total, nisa:Math.max(0,NP.total-A), au}:{dep:sep?NP.jpy:NP.jpy+A, nisa:NP.jpy, au};
 }
 function ccfSetTotalAmt(el){
   const v=ccfParseYen(el&&el.value);
@@ -5113,11 +5119,11 @@ function ccfMonthPlanBox(pass,gap,passGap,tw,CITY,pxInfo,netOrder){
     let h='';
     if(on.length){ const AUTO=on.reduce((a,o)=>a+o.X.jpy,0);
       h+=`<div class="ideco-note auto-note" style="${st}">うち ${on.map(o=>`${o.ic} <b style="color:var(--ink)">${o.lbl} ${ccfYen(o.X.jpy)}</b>（${nmOf(o.X)}・${o.how}）`).join('・')}`
-        +(TA>0?` → 注文書で配るのは <b style="color:var(--ink)">${ccfYen(TO)}</b>`:'')
-        +`。入金額は ${on.map(o=>o.lbl).join('・')} を含めた月の合計を入れる。`
+        +(ccfAutoSep()?`——入金額とは別（入金額から引かず、区分の比率にだけ数える）`:(TA>0?` → 注文書で配るのは <b style="color:var(--ink)">${ccfYen(TO)}</b>`:''))
+        +(ccfAutoSep()?`。入金額は注文書で配る NISA の分だけを入れる。`:`。入金額は ${on.map(o=>o.lbl).join('・')} を含めた月の合計を入れる。`)
         +(IC&&IC.active?`節税分（12月の年末調整で戻る所得税・翌年6月からの住民税の減り）もその月の入金額に足す。`:'')
-        +((TA>0&&TA<=AUTO)?`<span style="color:#b45309">　⚠ 入金額が自動の積立（${on.map(o=>o.lbl).join('・')}）の合計以下です</span>`:'')
-        +((NP&&NP.active&&TA>0&&TO<NP.jpy)?`<span class="plan-warn" style="color:#b45309">　⚠ 注文書で配る額が計画（NISA 月${ccfYen(NP.jpy)}）より少ない——計画どおりなら入金額は ${ccfYen(NP.jpy+AUTO)}</span>`:'')
+        +((!ccfAutoSep()&&TA>0&&TA<=AUTO)?`<span style="color:#b45309">　⚠ 入金額が自動の積立（${on.map(o=>o.lbl).join('・')}）の合計以下です</span>`:'')
+        +((NP&&NP.active&&TA>0&&TO<NP.jpy)?`<span class="plan-warn" style="color:#b45309">　⚠ 注文書で配る額が計画（NISA 月${ccfYen(NP.jpy)}）より少ない——計画どおりなら入金額は ${ccfYen(ccfAutoSep()?NP.jpy:NP.jpy+AUTO)}</span>`:'')
         +(window.__ccfIdecoWarn?`<span style="color:#b45309">　⚠ ${window.__ccfIdecoWarn}</span>`:'')+`</div>`; }
     if(off.length){
       // 開始月の前: それぞれいつから始まるか。NISA の月の計画が先にあれば、その月からの入金額の合計も出す（1月に入金額を変え忘れないため）
@@ -5133,7 +5139,7 @@ function ccfMonthPlanBox(pass,gap,passGap,tw,CITY,pxInfo,netOrder){
       const byM={}; off.forEach(o=>{ const m=o.X.start||'開始月が未設定'; (byM[m]=byM[m]||[]).push(o); });
       // 自動の積立の一部がもう始まっている月は「全部注文書で配る」ではない（始まっていない分だけ注文書で配る）
       h+=`<div class="ideco-note auto-note" style="${st}">${Object.keys(byM).sort().map(m=>`${byM[m].map(o=>`${o.ic} ${o.lbl}（${nmOf(o.X)}・${o.how}）`).join('と')}は <b>${m}</b> から`).join('、')}`
-        +(on.length?'（始まるまではその分も注文書で配る）':'——それまでは入金額を全部注文書で配る')
+        +(ccfAutoSep()?'（入金額とは別・区分の比率にだけ数える）':on.length?'（始まるまではその分も注文書で配る）':'——それまでは入金額を全部注文書で配る')
         +(plans.length?`。<span class="plan-next">${plans.map(p=>`<b style="color:var(--ink)">${p.m} からの入金額 ${ccfYen(p.dep)}</b>＝NISA ${ccfYen(p.nisa)}（注文書）${p.au.map(o=>`＋${o.lbl} ${ccfYen(o.X.jpy)}`).join('')}`).join(' ／ ')}</span>`:'')
         +`</div>`; }
     return h; })():''}${SP?(()=>{
@@ -8250,6 +8256,7 @@ async function renderPlan(){
     // ★こどもNISA（v9.9.203）: 子どもの口座の自動の積立（target.kodomo_nisa）。注文書は入金額から引いて配る。
     //   2026-10-08「比率に数えて」: bucket があれば iDeCo と同じく区分の比率に数える（下の __ccfCat の pre）
     window.__ccfKodomo=ccfKodomoCfg(t);
+    window.__ccfAutoSep=!!(t&&t.auto_separate_deposit);   // 2027-01-01: 自動の積立を入金額から引かない（比率には数える）
     // NISA の月の計画（target.nisa.monthly_total_jpy＝入金額の計画・旧 monthly_jpy）を入金額の案内が読むので、ここでも置く（下の 1株単位の組み立てでも同じものを置き直す）
     window.__ccfNisa=(t&&t.nisa)||null;
     // 今の実際の比率（DCAの規約＝不足側に厚く、を併記するため）
